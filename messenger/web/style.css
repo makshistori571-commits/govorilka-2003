@@ -1158,3 +1158,17 @@ input[type="file"] { max-width: 100%; }
   .retro-btn { padding: 5px 8px; }
   .masthead__counter .odometer span { width: 9px; font-size: 9px; }
 }
+
+/* ---------------- старый ВК: друзья, фото, информация -------------------- */
+.retro-btn.is-on { background: var(--red); border-color: #a8313a; color: var(--cream); }
+.feed-tabs { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+.profile-hero__info2 { font-size: 12px; margin: 2px 0 6px; }
+.profile-hero__actions { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+.photos-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+.photos-grid a { display: block; border: 2px ridge var(--mustard); line-height: 0; }
+.photos-grid img {
+  width: 92px; height: 92px; object-fit: cover; display: block;
+  image-rendering: auto;
+}
+.photos-grid img:hover { outline: 2px solid var(--red); }
+.friend-actions { margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap; }

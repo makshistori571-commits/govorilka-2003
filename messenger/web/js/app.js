@@ -230,6 +230,7 @@ const state = {
   profileUsername: null,
   bubblesTimer: null,
   geoNewsLoaded: false,
+  feedMode: 'all',
   soundOn: localStorage.getItem('svyaz.sound') !== 'off',
   visitors: 0,
   timers: [],
@@ -877,6 +878,115 @@ function statCell(label, value) {
   );
 }
 
+function friendActionButton(data) {
+  const username = data.user.username;
+  const act = async (path) => {
+    try {
+      await api(path, { method: 'POST', body: { username } });
+      loadProfile(username);
+    } catch (error) { toast(error.message); }
+  };
+  const btn = (label, path, red = false) => h('button', {
+    class: `retro-btn retro-btn--small${red ? ' retro-btn--red' : ''}`, type: 'button',
+    onClick: () => act(path),
+  }, T(label, 1, red ? '#FAF5E1' : '', 'Tahoma', red));
+  if (data.friendship === 'friends') {
+    return h('span', { class: 'friend-actions' },
+      h('span', { class: 'public-role-badge' }, T(' ВЫ ДРУЗЬЯ ', 1, '#FAF5E1')),
+      btn('УДАЛИТЬ ИЗ ДРУЗЕЙ', '/api/friends/remove'));
+  }
+  if (data.friendship === 'outgoing') {
+    return h('span', { class: 'friend-actions' },
+      h('span', { class: 'public-role-badge' }, T(' ЗАЯВКА ОТПРАВЛЕНА ', 1, '#FAF5E1')),
+      btn('ОТМЕНА', '/api/friends/remove'));
+  }
+  if (data.friendship === 'incoming') {
+    return h('span', { class: 'friend-actions' },
+      btn('ПРИНЯТЬ В ДРУЗЬЯ', '/api/friends/accept', true),
+      btn('ОТКЛОНИТЬ', '/api/friends/decline'));
+  }
+  return btn('ДОБАВИТЬ В ДРУЗЬЯ', '/api/friends/request', true);
+}
+
+function editProfileModal(data) {
+  const info = data.profileInfo || {};
+  const birthdayInput = h('input', { type: 'date', value: info.birthday || '', style: { width: '100%' } });
+  const cityInput = h('input', { maxlength: '60', value: info.city || '', placeholder: 'Город', style: { width: '100%' } });
+  const aboutInput = h('textarea', { rows: '3', maxlength: '500', style: { width: '100%' } });
+  aboutInput.value = info.about || '';
+  openModal('РЕДАКТИРОВАТЬ СТРАНИЦУ', h('div', {},
+    h('p', {}, T('День рождения:', 2, '', 'Tahoma', true), birthdayInput),
+    h('p', {}, T('Город:', 2, '', 'Tahoma', true), cityInput),
+    h('p', {}, T('О себе:', 2, '', 'Tahoma', true), aboutInput),
+    h('div', { class: 'modal__actions' },
+      h('button', { class: 'retro-btn retro-btn--small', type: 'button', onClick: closeModal }, T('ОТМЕНА', 1)),
+      h('button', {
+        class: 'retro-btn retro-btn--red', type: 'button',
+        onClick: async () => {
+          try {
+            await api('/api/profile', {
+              method: 'POST',
+              body: { birthday: birthdayInput.value, city: cityInput.value.trim(), about: aboutInput.value.trim() },
+            });
+            closeModal();
+            loadProfile(data.user.username);
+            toast('Страница обновлена');
+          } catch (error) { toast(error.message); }
+        },
+      }, T('СОХРАНИТЬ', 1, '#FAF5E1', 'Tahoma', true)),
+    ),
+  ));
+}
+
+async function loadProfileFriends(data) {
+  const friendsBox = q('profileFriends');
+  const requestsBox = q('profileRequests');
+  if (!friendsBox) return;
+  try {
+    const result = await api(`/api/friends?user=${encodeURIComponent(data.user.username)}`);
+    q('profileFriendsCount').replaceChildren(T(` · ${result.friends.length}`, 1, '#FAF5E1'));
+    friendsBox.replaceChildren();
+    for (const person of result.friends) {
+      friendsBox.append(h('div', { class: 'online-row' },
+        h('span', { class: `status-dot status-dot--${person.status}` }),
+        profileLink(person.username, avatar(person, true)), ' ',
+        profileLink(person.username, T(person.displayName, 2, '#7A0C12')),
+        person.statusText
+          ? h('div', { class: 'online-row__status' }, `${STATUS_LABEL[person.status]} · ${person.statusText}`)
+          : null,
+      ));
+    }
+    if (!result.friends.length) friendsBox.append(T('Друзей пока нет.', 1, '#777777'));
+    requestsBox.replaceChildren();
+    if (result.isMe && result.incoming.length) {
+      requestsBox.append(h('div', {}, T('Заявки в друзья:', 2, '#7A0C12', 'Tahoma', true)));
+      for (const person of result.incoming) {
+        requestsBox.append(h('div', { class: 'online-row' },
+          profileLink(person.username, T(person.displayName, 2, '#7A0C12')), ' ',
+          h('button', {
+            class: 'retro-btn retro-btn--small', type: 'button',
+            onClick: async () => {
+              try {
+                await api('/api/friends/accept', { method: 'POST', body: { username: person.username } });
+                loadProfile(data.user.username);
+              } catch (error) { toast(error.message); }
+            },
+          }, T('ПРИНЯТЬ', 1)), ' ',
+          h('button', {
+            class: 'retro-btn retro-btn--small', type: 'button',
+            onClick: async () => {
+              try {
+                await api('/api/friends/decline', { method: 'POST', body: { username: person.username } });
+                loadProfile(data.user.username);
+              } catch (error) { toast(error.message); }
+            },
+          }, T('ОТКЛОНИТЬ', 1)),
+        ));
+      }
+    }
+  } catch { /* friends block is decorative on errors */ }
+}
+
 function renderProfileHeader(data) {
   const user = data.user;
   const head = q('profileHead');
@@ -892,6 +1002,33 @@ function renderProfileHeader(data) {
   q('profileMeta').replaceChildren(
     T(`роль: ${user.roleLabel} · зарегистрирован: ${joined}${data.isMe ? ' · это вы' : ''}`, 2),
   );
+  const info = data.profileInfo || {};
+  const infoParts = [];
+  if (info.city) infoParts.push(`город: ${info.city}`);
+  if (info.birthday) {
+    const born = new Date(`${info.birthday}T00:00:00`);
+    if (!Number.isNaN(born.getTime())) {
+      const nowDate = new Date();
+      let years = nowDate.getFullYear() - born.getFullYear();
+      if (nowDate < new Date(nowDate.getFullYear(), born.getMonth(), born.getDate())) years -= 1;
+      const word = years % 10 === 1 && years % 100 !== 11 ? 'год'
+        : years % 10 >= 2 && years % 10 <= 4 && (years % 100 < 10 || years % 100 >= 20) ? 'года' : 'лет';
+      infoParts.push(`день рождения: ${born.toLocaleDateString('ru-RU')} (${years} ${word})`);
+    }
+  }
+  q('profileInfo').replaceChildren(
+    infoParts.length ? T(infoParts.join(' · '), 2) : '',
+    info.about ? h('div', {}, T(info.about, 2, '#333333', 'Times New Roman')) : null,
+  );
+  const actions = q('profileActions');
+  actions.replaceChildren();
+  if (data.isMe) {
+    actions.append(h('button', {
+      class: 'retro-btn retro-btn--small', type: 'button', onClick: () => editProfileModal(data),
+    }, T('РЕДАКТИРОВАТЬ СТРАНИЦУ', 1)));
+  } else {
+    actions.append(friendActionButton(data));
+  }
   q('profileStats').replaceChildren(
     statCell('записей', data.stats.wallPosts),
     statCell('комментов', data.stats.wallComments),
@@ -919,6 +1056,14 @@ async function loadProfile(username = null) {
       ? 'Что на уме?'
       : `Написать @${data.user.username} на стену...`;
     state.profileUsername = data.user.username;
+    const photosBox = q('profilePhotos');
+    photosBox.replaceChildren();
+    for (const name of data.photos || []) {
+      photosBox.append(h('a', { href: `/media/${name}`, target: '_blank', rel: 'noopener' },
+        h('img', { src: `/media/${name}`, alt: 'фото', loading: 'lazy' })));
+    }
+    if (!(data.photos || []).length) photosBox.append(T('Фотографий пока нет.', 2, '#777777'));
+    loadProfileFriends(data);
   } catch (error) { toast(error.message); }
 }
 
@@ -1022,13 +1167,23 @@ function requestGeo() {
 }
 
 /* ------------------------------------------------------------------ feed */
+function setFeedMode(mode) {
+  state.feedMode = mode;
+  q('feedTabAll')?.classList.toggle('is-on', mode === 'all');
+  q('feedTabFriends')?.classList.toggle('is-on', mode === 'friends');
+  loadFeed();
+}
+
 async function loadFeed() {
   try {
-    const data = await api('/api/feed');
+    const data = await api(state.feedMode === 'friends' ? '/api/feed/friends' : '/api/feed');
     const box = q('feedPosts');
     box.replaceChildren();
     for (const post of data.posts) box.append(renderPost(post, 'feed'));
-    if (!data.posts.length) box.append(T('Лента пустая. Самое время.',
+    if (!data.posts.length) box.append(T(
+      state.feedMode === 'friends'
+        ? 'Друзья пока ничего не постили. Подружись с кем-нибудь на его странице.'
+        : 'Лента пустая. Самое время.',
       2, '#777777'));
   } catch (error) { toast(error.message); }
 }
@@ -1068,6 +1223,20 @@ function renderPost(post, kind, reload = null) {
     }, T(post.starred ? '★' : '☆', 3, '#7A0C12', 'Tahoma'));
     const count = h('span', {}, T(`★ ${post.stars}`, 2, '#7A0C12'));
     foot.append(star, ' ', count, ' ');
+  }
+  if (kind === 'wall') {
+    const likeBtn = h('button', {
+      class: `star-btn ${post.liked ? 'is-on' : ''}`, type: 'button',
+      onClick: async () => {
+        try {
+          const result = await api(`/api/wall/${post.id}/like`, { method: 'POST' });
+          likeBtn.classList.toggle('is-on', result.liked);
+          likeCount.replaceChildren(T(`♥ ${result.likes}`, 2, '#7A0C12'));
+        } catch (error) { toast(error.message); }
+      },
+    }, T(post.liked ? '♥' : '♡', 3, '#7A0C12', 'Tahoma'));
+    const likeCount = h('span', {}, T(`♥ ${post.likes || 0}`, 2, '#7A0C12'));
+    foot.append(likeBtn, ' ', likeCount, ' ');
   }
   foot.append(h('button', {
     class: 'retro-btn retro-btn--small', type: 'button',
@@ -2043,6 +2212,8 @@ function init() {
   try { applyFont(localStorage.getItem('govorilka.font') || 'classic'); } catch { applyFont('classic'); }
   q('fontSelect')?.addEventListener('change', (event) => applyFont(event.target.value));
   q('geoBtn')?.addEventListener('click', requestGeo);
+  q('feedTabAll')?.addEventListener('click', () => setFeedMode('all'));
+  q('feedTabFriends')?.addEventListener('click', () => setFeedMode('friends'));
 
   q('avatarBtn').addEventListener('click', (event) => { event.preventDefault(); q('avatarFile').click(); });
   q('avatarFile').addEventListener('change', async () => {

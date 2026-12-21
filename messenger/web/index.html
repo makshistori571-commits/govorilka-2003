@@ -323,9 +323,24 @@
                 <div class="profile-hero__handle" id="profileHandle">@...</div>
                 <div class="profile-hero__status"><span class="status-dot" id="profileDot"></span> <font face="Tahoma" size="2" id="profileStatus">В сети</font></div>
                 <div class="profile-hero__meta" id="profileMeta"></div>
+                <div class="profile-hero__info2" id="profileInfo"></div>
+                <div class="profile-hero__actions" id="profileActions"></div>
                 <table class="profile-stats" cellpadding="0" cellspacing="0"><tr id="profileStats"></tr></table>
               </td>
             </tr>
+          </table>
+
+          <table class="box" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ДРУЗЬЯ</b></font> <span id="profileFriendsCount"></span></td></tr>
+            <tr><td class="box__body">
+              <div id="profileFriends"><font face="Tahoma" size="2" color="#777777">загружаем…</font></div>
+              <div id="profileRequests"></div>
+            </td></tr>
+          </table>
+
+          <table class="box" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ФОТОГРАФИИ</b></font></td></tr>
+            <tr><td class="box__body"><div class="photos-grid" id="profilePhotos"><font face="Tahoma" size="2" color="#777777">загружаем…</font></div></td></tr>
           </table>
 
           <table class="box" cellpadding="6" cellspacing="0">
@@ -375,6 +390,10 @@
           <table class="section-head" cellpadding="4" cellspacing="0">
             <tr><td><font face="Impact" size="5" color="#7A0C12">ЩИТПОСТИНГ</font></td></tr>
           </table>
+          <div class="feed-tabs">
+            <button class="retro-btn retro-btn--small is-on" type="button" id="feedTabAll"><font face="Tahoma" size="1"><b>ВСЯ ЛЕНТА</b></font></button>
+            <button class="retro-btn retro-btn--small" type="button" id="feedTabFriends"><font face="Tahoma" size="1"><b>ДРУЗЬЯ</b></font></button>
+          </div>
           <table class="box composer-box" cellpadding="6" cellspacing="0">
             <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>НОВЫЙ ПОСТ</b></font></td></tr>
             <tr><td class="box__body">

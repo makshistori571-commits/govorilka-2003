@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import email.utils
 import gzip
+import datetime
 import hashlib
 import http.client
 import json
@@ -173,6 +174,22 @@ CREATE TABLE IF NOT EXISTS feed_comments (
 
 CREATE TABLE IF NOT EXISTS stars (
     post_id INTEGER NOT NULL REFERENCES feed_posts(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at REAL NOT NULL,
+    PRIMARY KEY (post_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS friendships (
+    user_low INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_high INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    initiator_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','friends')),
+    created_at REAL NOT NULL,
+    PRIMARY KEY (user_low, user_high)
+);
+
+CREATE TABLE IF NOT EXISTS wall_likes (
+    post_id INTEGER NOT NULL REFERENCES wall_posts(id) ON DELETE CASCADE,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at REAL NOT NULL,
     PRIMARY KEY (post_id, user_id)
@@ -371,6 +388,9 @@ def init_db() -> None:
         conn.executescript(SCHEMA)
         ensure_column(conn, "users", "role", "role TEXT NOT NULL DEFAULT 'user'")
         ensure_column(conn, "users", "avatar", "avatar TEXT")
+        ensure_column(conn, "users", "birthday", "birthday TEXT NOT NULL DEFAULT ''")
+        ensure_column(conn, "users", "city", "city TEXT NOT NULL DEFAULT ''")
+        ensure_column(conn, "users", "about", "about TEXT NOT NULL DEFAULT ''")
         ensure_column(conn, "publics", "avatar", "avatar TEXT")
         # Existing publics predate members: give each owner a membership row.
         for row in conn.execute("SELECT id, owner_id FROM publics WHERE owner_id IS NOT NULL").fetchall():
@@ -1075,7 +1095,37 @@ def seed_counter() -> None:
         conn.execute("INSERT OR IGNORE INTO counters(name, value) VALUES('visits', 133336)")
 
 
-def wall_post_json(row: sqlite3.Row) -> dict:
+def friendship_pair(a_id: int, b_id: int) -> tuple[int, int]:
+    return (min(a_id, b_id), max(a_id, b_id))
+
+
+def friendship_between(a_id: int, b_id: int):
+    low, high = friendship_pair(a_id, b_id)
+    return query_one(
+        "SELECT * FROM friendships WHERE user_low=? AND user_high=?", (low, high)
+    )
+
+
+def friendship_status(viewer_id: int, other_id: int) -> str:
+    if viewer_id == other_id:
+        return "self"
+    row = friendship_between(viewer_id, other_id)
+    if row is None:
+        return "none"
+    if row["status"] == "friends":
+        return "friends"
+    return "outgoing" if row["initiator_id"] == viewer_id else "incoming"
+
+
+def friend_ids(user_id: int) -> list[int]:
+    rows = query(
+        "SELECT user_low, user_high FROM friendships WHERE status='friends' AND (user_low=? OR user_high=?)",
+        (user_id, user_id),
+    )
+    return [r["user_high"] if r["user_low"] == user_id else r["user_low"] for r in rows]
+
+
+def wall_post_json(row: sqlite3.Row, viewer_id: int = 0) -> dict:
     comments = query(
         """
         SELECT c.*, u.display_name AS user_name, u.username AS user_username
@@ -1084,11 +1134,22 @@ def wall_post_json(row: sqlite3.Row) -> dict:
         """,
         (row["id"],),
     )
+    like_count = query_one(
+        "SELECT COUNT(*) AS n FROM wall_likes WHERE post_id=?", (row["id"],)
+    )["n"]
+    liked = bool(
+        viewer_id
+        and query_one(
+            "SELECT 1 FROM wall_likes WHERE post_id=? AND user_id=?", (row["id"], viewer_id)
+        )
+    )
     return {
         "id": row["id"],
         "body": row["body"],
         "image": row["image"],
         "createdAt": row["created_at"],
+        "likes": like_count,
+        "liked": liked,
         "ownerUsername": row["owner_username"] if "owner_username" in row.keys() else None,
         "author": {
             "displayName": row["author_name"],
@@ -1679,8 +1740,13 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch(r"/api/wall/(\d+)/comments", path)
             if match and method == "POST":
                 return self.api_wall_comment(user, int(match.group(1)))
+            match = re.fullmatch(r"/api/wall/(\d+)/like", path)
+            if match and method == "POST":
+                return self.api_wall_like(user, int(match.group(1)))
             if method == "GET" and path == "/api/feed":
                 return self.api_feed(user)
+            if method == "GET" and path == "/api/feed/friends":
+                return self.api_feed_friends(user)
             if method == "POST" and path == "/api/feed":
                 return self.api_feed_post(user)
             match = re.fullmatch(r"/api/feed/(\d+)/star", path)
@@ -1693,6 +1759,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.api_guestbook()
             if method == "POST" and path == "/api/guestbook":
                 return self.api_guestbook_post(user)
+            if method == "GET" and path == "/api/friends":
+                return self.api_friends(user, qs)
+            if method == "POST" and path == "/api/profile":
+                return self.api_profile_update(user)
+            match = re.fullmatch(r"/api/friends/(request|accept|decline|remove)", path)
+            if match and method == "POST":
+                return {
+                    "request": self.api_friend_request,
+                    "accept": self.api_friend_accept,
+                    "decline": self.api_friend_decline,
+                    "remove": self.api_friend_remove,
+                }[match.group(1)](user)
             if method == "GET" and path == "/api/publics":
                 return self.api_publics(user)
             if method == "POST" and path == "/api/publics":
@@ -2434,23 +2512,46 @@ class Handler(BaseHTTPRequestHandler):
                 WHERE w.user_id=?) AS wall_comments,
               (SELECT COUNT(*) FROM feed_posts WHERE user_id=?) AS feed_posts,
               (SELECT COUNT(*) FROM publics WHERE owner_id=?) AS publics,
-              (SELECT COUNT(*) FROM guestbook WHERE user_id=?) AS guestbook
+              (SELECT COUNT(*) FROM guestbook WHERE user_id=?) AS guestbook,
+              (SELECT COUNT(*) FROM friendships WHERE status='friends' AND (user_low=? OR user_high=?)) AS friends
             """,
-            (target["id"],) * 5,
+            (target["id"],) * 5 + (target["id"], target["id"]),
         )
+        photos = [
+            r["image"] for r in query(
+                """
+                SELECT image, created_at FROM (
+                    SELECT image, created_at FROM wall_posts
+                     WHERE user_id=? AND image IS NOT NULL
+                    UNION ALL
+                    SELECT image, created_at FROM feed_posts
+                     WHERE user_id=? AND image IS NOT NULL
+                ) ORDER BY created_at DESC LIMIT 24
+                """,
+                (target["id"], target["id"]),
+            )
+        ]
         return self.send_json({
             "ok": True,
             "user": public_user(target, user["id"]),
             "isMe": target["id"] == user["id"],
             "joinedAt": target["created_at"],
+            "friendship": friendship_status(user["id"], target["id"]),
+            "profileInfo": {
+                "birthday": target["birthday"] or "",
+                "city": target["city"] or "",
+                "about": target["about"] or "",
+            },
             "stats": {
                 "wallPosts": counts["wall_posts"],
                 "wallComments": counts["wall_comments"],
                 "feedPosts": counts["feed_posts"],
                 "publics": counts["publics"],
                 "guestbook": counts["guestbook"],
+                "friends": counts["friends"],
             },
-            "posts": [wall_post_json(row) for row in rows],
+            "photos": photos,
+            "posts": [wall_post_json(row, user["id"]) for row in rows],
         })
 
     def api_wall_post(self, user):
@@ -2470,7 +2571,7 @@ class Handler(BaseHTTPRequestHandler):
             (owner["id"], user["id"], body, image, now()),
         )
         row = query_one(self.WALL_SELECT + " WHERE w.id=?", (post_id,))
-        return self.send_json({"ok": True, "post": wall_post_json(row)})
+        return self.send_json({"ok": True, "post": wall_post_json(row, user["id"])})
 
     def api_wall_comment(self, user, post_id: int):
         if query_one("SELECT 1 FROM wall_posts WHERE id=?", (post_id,)) is None:
@@ -2491,6 +2592,156 @@ class Handler(BaseHTTPRequestHandler):
                 (post_id, user["id"], body, now()),
             )
         return self.send_json({"ok": True})
+
+    def api_wall_like(self, user, post_id: int):
+        if query_one("SELECT 1 FROM wall_posts WHERE id=?", (post_id,)) is None:
+            raise ApiError(404, "post_not_found", "Запись не найдена")
+        existing = query_one(
+            "SELECT 1 FROM wall_likes WHERE post_id=? AND user_id=?", (post_id, user["id"])
+        )
+        if existing:
+            execute("DELETE FROM wall_likes WHERE post_id=? AND user_id=?", (post_id, user["id"]))
+            liked = False
+        else:
+            execute(
+                "INSERT INTO wall_likes(post_id,user_id,created_at) VALUES(?,?,?)",
+                (post_id, user["id"], now()),
+            )
+            liked = True
+        count = query_one("SELECT COUNT(*) AS n FROM wall_likes WHERE post_id=?", (post_id,))["n"]
+        return self.send_json({"ok": True, "liked": liked, "likes": count})
+
+    def api_profile_update(self, user):
+        data = self.read_json()
+        birthday = clean_text(data.get("birthday"), 10).replace("\n", " ")
+        if birthday:
+            try:
+                parsed = datetime.date.fromisoformat(birthday)
+            except ValueError:
+                raise ApiError(400, "bad_birthday", "Дата рождения — в формате ГГГГ-ММ-ДД")
+            if not (1950 <= parsed.year <= datetime.date.today().year):
+                raise ApiError(400, "bad_birthday", "Год рождения должен быть от 1950 до нынешнего")
+            birthday = parsed.isoformat()
+        city = clean_text(data.get("city"), 60).replace("\n", " ")
+        about = clean_text(data.get("about"), 500)
+        execute(
+            "UPDATE users SET birthday=?, city=?, about=? WHERE id=?",
+            (birthday, city, about, user["id"]),
+        )
+        fresh = query_one("SELECT * FROM users WHERE id=?", (user["id"],))
+        return self.send_json({"ok": True, "user": own_user(fresh)})
+
+    def _friend_target(self, user):
+        data = self.read_json()
+        name = clean_username(data.get("username"))
+        target = query_one("SELECT * FROM users WHERE username=?", (name,))
+        if target is None:
+            raise ApiError(404, "user_not_found", "Пользователь не найден")
+        if target["id"] == user["id"]:
+            raise ApiError(400, "self_friend", "Себя в друзья не добавляют")
+        if target["username"] == BOT_USERNAME:
+            raise ApiError(400, "bot_friend", "Сторожевой бот в друзья не записывается")
+        return target
+
+    def api_friend_request(self, user):
+        target = self._friend_target(user)
+        low, high = friendship_pair(user["id"], target["id"])
+        row = query_one(
+            "SELECT * FROM friendships WHERE user_low=? AND user_high=?", (low, high)
+        )
+        if row is not None:
+            if row["status"] == "friends":
+                raise ApiError(409, "already_friends", "Вы уже друзья")
+            if row["initiator_id"] == user["id"]:
+                raise ApiError(409, "already_sent", "Заявка уже отправлена")
+            execute(
+                "UPDATE friendships SET status='friends' WHERE user_low=? AND user_high=?",
+                (low, high),
+            )
+            return self.send_json({"ok": True, "status": "friends"})
+        execute(
+            "INSERT INTO friendships(user_low,user_high,initiator_id,status,created_at) "
+            "VALUES(?,?,?,'pending',?)",
+            (low, high, user["id"], now()),
+        )
+        return self.send_json({"ok": True, "status": "outgoing"})
+
+    def api_friend_accept(self, user):
+        target = self._friend_target(user)
+        low, high = friendship_pair(user["id"], target["id"])
+        row = query_one(
+            "SELECT * FROM friendships WHERE user_low=? AND user_high=?", (low, high)
+        )
+        if row is None or row["status"] != "pending" or row["initiator_id"] == user["id"]:
+            raise ApiError(404, "no_request", "Нет входящей заявки")
+        execute(
+            "UPDATE friendships SET status='friends' WHERE user_low=? AND user_high=?",
+            (low, high),
+        )
+        return self.send_json({"ok": True, "status": "friends"})
+
+    def api_friend_decline(self, user):
+        target = self._friend_target(user)
+        low, high = friendship_pair(user["id"], target["id"])
+        row = query_one(
+            "SELECT * FROM friendships WHERE user_low=? AND user_high=?", (low, high)
+        )
+        if row is None or row["status"] != "pending" or row["initiator_id"] == user["id"]:
+            raise ApiError(404, "no_request", "Нет входящей заявки")
+        execute("DELETE FROM friendships WHERE user_low=? AND user_high=?", (low, high))
+        return self.send_json({"ok": True, "status": "none"})
+
+    def api_friend_remove(self, user):
+        target = self._friend_target(user)
+        low, high = friendship_pair(user["id"], target["id"])
+        execute("DELETE FROM friendships WHERE user_low=? AND user_high=?", (low, high))
+        return self.send_json({"ok": True, "status": "none"})
+
+    def api_friends(self, user, qs):
+        name = clean_username(qs.get("user") or user["username"])
+        target = query_one("SELECT * FROM users WHERE username=?", (name,))
+        if target is None:
+            raise ApiError(404, "user_not_found", "Пользователь не найден")
+        people = users_by_ids(friend_ids(target["id"]))
+        friends = [public_user(people[i], user["id"]) for i in sorted(people)]
+        incoming, outgoing = [], []
+        if target["id"] == user["id"]:
+            rows = query(
+                "SELECT * FROM friendships WHERE status='pending' AND (user_low=? OR user_high=?)",
+                (user["id"], user["id"]),
+            )
+            others = [
+                r["user_high"] if r["user_low"] == user["id"] else r["user_low"] for r in rows
+            ]
+            people = users_by_ids(others)
+            for row in rows:
+                other_id = row["user_high"] if row["user_low"] == user["id"] else row["user_low"]
+                person = people.get(other_id)
+                if person is None:
+                    continue
+                item = public_user(person, user["id"])
+                if row["initiator_id"] == user["id"]:
+                    outgoing.append(item)
+                else:
+                    incoming.append(item)
+        return self.send_json({
+            "ok": True,
+            "isMe": target["id"] == user["id"],
+            "friends": friends,
+            "incoming": incoming,
+            "outgoing": outgoing,
+        })
+
+    def api_feed_friends(self, user):
+        ids = friend_ids(user["id"])
+        if not ids:
+            return self.send_json({"ok": True, "posts": []})
+        marks = ",".join("?" for _ in ids)
+        rows = query(
+            self.FEED_SELECT + f" WHERE f.user_id IN ({marks}) ORDER BY f.id DESC LIMIT 60",
+            tuple(ids),
+        )
+        return self.send_json({"ok": True, "posts": [feed_post_json(r, user["id"]) for r in rows]})
 
     FEED_SELECT = """
         SELECT f.*, u.display_name AS author_name, u.username AS author_username,
