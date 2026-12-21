@@ -231,6 +231,9 @@ const state = {
   bubblesTimer: null,
   geoNewsLoaded: false,
   feedMode: 'all',
+  albumUser: null,
+  albumId: null,
+  publicsCache: [],
   soundOn: localStorage.getItem('svyaz.sound') !== 'off',
   visitors: 0,
   timers: [],
@@ -344,7 +347,7 @@ function bumpVisits() {
 }
 
 /* ------------------------------------------------------------------ routing */
-const VIEW_IDS = ['home', 'chat', 'wall', 'profile', 'notifications', 'feed', 'publics', 'public', 'guestbook', 'cassette', 'people'];
+const VIEW_IDS = ['home', 'chat', 'wall', 'profile', 'albums', 'album', 'notifications', 'feed', 'publics', 'public', 'guestbook', 'cassette', 'people'];
 
 function route() {
   const raw = location.hash.replace(/^#\/?/, '');
@@ -352,6 +355,8 @@ function route() {
   let view = VIEW_IDS.includes(parts[0]) ? parts[0] : 'home';
   state.publicSlug = view === 'public' ? (parts[1] || null) : null;
   state.profileUsername = view === 'profile' ? (parts[1] ? decodeURIComponent(parts[1]) : null) : null;
+  state.albumUser = view === 'albums' ? (parts[1] ? decodeURIComponent(parts[1]) : null) : null;
+  state.albumId = view === 'album' ? (parts[1] || null) : null;
   state.view = view;
   if (view !== 'profile') document.title = 'Говорилка 2003 :: welcome back :: главная';
   VIEW_IDS.forEach((name) => {
@@ -364,6 +369,8 @@ function route() {
   if (view === 'wall') loadWall();
   if (view === 'profile') loadProfile(state.profileUsername);
   if (view === 'notifications') loadNotifications();
+  if (view === 'albums') loadAlbums(state.albumUser);
+  if (view === 'album' && state.albumId) loadAlbum(state.albumId);
   if (view === 'feed') loadFeed();
   if (view === 'publics') loadPublics();
   if (view === 'public' && state.publicSlug) loadPublic(state.publicSlug);
@@ -985,6 +992,19 @@ async function loadProfileFriends(data) {
         ));
       }
     }
+    const bdBox = q('profileBirthdays');
+    if (bdBox) {
+      bdBox.replaceChildren();
+      if (result.isMe && result.birthdaysSoon?.length) {
+        bdBox.append(h('div', {}, T('Скоро дни рождения:', 2, '#7A0C12', 'Tahoma', true)));
+        for (const bday of result.birthdaysSoon) {
+          const when = bday.inDays === 0 ? 'сегодня!' : bday.inDays === 1 ? 'завтра' : `через ${bday.inDays} дн.`;
+          bdBox.append(h('div', { class: 'online-row' },
+            profileLink(bday.username, T(bday.displayName, 2, '#7A0C12')), ' ',
+            T(`— ${when}`, 1, '#555555')));
+        }
+      }
+    }
   } catch { /* friends block is decorative on errors */ }
 }
 
@@ -1064,6 +1084,8 @@ async function loadProfile(username = null) {
         h('img', { src: `/media/${name}`, alt: 'фото', loading: 'lazy' })));
     }
     if (!(data.photos || []).length) photosBox.append(T('Фотографий пока нет.', 2, '#777777'));
+    const albumsLink = q('albumsLink');
+    if (albumsLink) albumsLink.href = `#/albums/${encodeURIComponent(data.user.username)}`;
     loadProfileFriends(data);
   } catch (error) { toast(error.message); }
 }
@@ -1250,6 +1272,63 @@ function requestGeo() {
   }, { timeout: 8000 });
 }
 
+/* ------------------------------------------------------------------ albums */
+async function loadAlbums(username) {
+  const who = username || state.me?.username || '';
+  try {
+    const data = await api(`/api/albums?user=${encodeURIComponent(who)}`);
+    const head = q('albumsHead');
+    if (head) head.textContent = data.isMe ? 'МОИ АЛЬБОМЫ' : `АЛЬБОМЫ @${data.owner.username.toUpperCase()}`;
+    q('albumsOwnBox').hidden = !data.isMe;
+    const box = q('albumList');
+    box.replaceChildren();
+    for (const album of data.albums) {
+      box.append(h('div', { class: 'album-card' },
+        h('a', { href: `#/album/${album.id}` },
+          album.cover
+            ? h('img', { class: 'album-card__cover', src: `/media/${album.cover}`, alt: album.title, loading: 'lazy' })
+            : h('div', { class: 'album-card__cover album-card__cover--empty' }, T('нет фото', 1, '#777777'))),
+        h('div', { class: 'album-card__title' },
+          h('a', { href: `#/album/${album.id}` }, T(album.title, 2, '#7A0C12', 'Tahoma', true))),
+        h('div', { class: 'album-card__meta' }, MONO(`фотографий: ${album.photoCount}`)),
+      ));
+    }
+    if (!data.albums.length) box.append(T('Альбомов пока нет.', 2, '#777777'));
+  } catch (error) { toast(error.message); }
+}
+
+async function loadAlbum(id) {
+  try {
+    const data = await api(`/api/albums/${id}`);
+    const album = data.album;
+    state.albumUser = album.ownerUsername;
+    q('albumTitleHead').textContent = album.title.toUpperCase();
+    const back = q('albumBack');
+    if (back) back.href = `#/albums/${encodeURIComponent(album.ownerUsername)}`;
+    q('albumActions').hidden = !data.isMe;
+    const box = q('albumPhotos');
+    box.replaceChildren();
+    for (const photo of data.photos) {
+      const cell = h('div', { class: 'album-photo' },
+        h('a', { href: `/media/${photo.name}`, target: '_blank', rel: 'noopener' },
+          h('img', { src: `/media/${photo.name}`, alt: 'фото', loading: 'lazy' })));
+      if (data.isMe) {
+        cell.append(h('button', {
+          class: 'retro-btn retro-btn--small', type: 'button',
+          onClick: async () => {
+            try {
+              await api(`/api/photos/${photo.id}`, { method: 'DELETE' });
+              loadAlbum(id);
+            } catch (error) { toast(error.message); }
+          },
+        }, T('УДАЛИТЬ', 1)));
+      }
+      box.append(cell);
+    }
+    if (!data.photos.length) box.append(T('В альбоме пока пусто.', 2, '#777777'));
+  } catch (error) { toast(error.message); }
+}
+
 /* ------------------------------------------------------------ notifications */
 async function refreshNotifBadge() {
   const badge = q('notifBadge');
@@ -1309,6 +1388,28 @@ async function loadFeed() {
         : 'Лента пустая. Самое время.',
       2, '#777777'));
   } catch (error) { toast(error.message); }
+}
+
+function editWallPostModal(post, refresh) {
+  const input = h('textarea', { rows: '3', maxlength: '2000', style: { width: '100%' } });
+  input.value = post.body || '';
+  openModal('ИЗМЕНИТЬ ЗАПИСЬ', h('div', {},
+    input,
+    h('div', { class: 'modal__actions' },
+      h('button', { class: 'retro-btn retro-btn--small', type: 'button', onClick: closeModal }, T('ОТМЕНА', 1)),
+      h('button', {
+        class: 'retro-btn retro-btn--red', type: 'button',
+        onClick: async () => {
+          try {
+            await api(`/api/wall/${post.id}`, { method: 'PATCH', body: { body: input.value.trim() } });
+            closeModal();
+            refresh();
+            toast('Запись изменена');
+          } catch (error) { toast(error.message); }
+        },
+      }, T('СОХРАНИТЬ', 1, '#FAF5E1', 'Tahoma', true)),
+    ),
+  ));
 }
 
 function renderPost(post, kind, reload = null) {
@@ -1375,6 +1476,12 @@ function renderPost(post, kind, reload = null) {
         } catch (error) { toast(error.message); }
       },
     }, T('ПОДЕЛИТЬСЯ', 1)));
+    if (post.author.username === state.me?.username) {
+      foot.append(' ', h('button', {
+        class: 'retro-btn retro-btn--small', type: 'button',
+        onClick: () => editWallPostModal(post, refresh),
+      }, T('ИЗМЕНИТЬ', 1)));
+    }
     if (post.author.username === state.me?.username || post.ownerUsername === state.me?.username) {
       foot.append(' ', h('button', {
         class: 'retro-btn retro-btn--small', type: 'button',
@@ -1450,12 +1557,16 @@ function publicAvatarNode(pub, small = false) {
   return node;
 }
 
-async function loadPublics() {
-  try {
-    const data = await api('/api/publics');
-    const box = q('publicList');
-    box.replaceChildren();
-    for (const pub of data.publics) {
+function renderPublicCards(term = '') {
+  const box = q('publicList');
+  if (!box) return;
+  const needle = term.trim().toLowerCase();
+  const list = (state.publicsCache || []).filter((pub) =>
+    !needle
+    || pub.title.toLowerCase().includes(needle)
+    || (pub.description || '').toLowerCase().includes(needle));
+  box.replaceChildren();
+  for (const pub of list) {
       box.append(h('div', { class: 'public-card' },
         h('table', { cellpadding: '4', cellspacing: '0', width: '100%' },
           h('tr', {},
@@ -1470,7 +1581,14 @@ async function loadPublics() {
           )),
       ));
     }
-    if (!data.publics.length) box.append(T('Пабликов пока нет. Создай первый!', 2, '#777777'));
+    if (!list.length) box.append(T(needle ? 'Ничего не нашлось по поиску.' : 'Пабликов пока нет. Создай первый!', 2, '#777777'));
+}
+
+async function loadPublics() {
+  try {
+    const data = await api('/api/publics');
+    state.publicsCache = data.publics || [];
+    renderPublicCards(q('publicSearch')?.value || '');
   } catch (error) { toast(error.message); }
 }
 
@@ -2385,6 +2503,33 @@ function init() {
   });
   initGarland();
   initSnow();
+  q('publicSearch')?.addEventListener('input', (event) => renderPublicCards(event.target.value));
+  q('albumCreateBtn')?.addEventListener('click', async () => {
+    const title = q('albumTitleInput')?.value.trim();
+    if (!title) return;
+    try {
+      await api('/api/albums', { method: 'POST', body: { title } });
+      q('albumTitleInput').value = '';
+      loadAlbums(state.albumUser);
+    } catch (error) { toast(error.message); }
+  });
+  q('albumAddBtn')?.addEventListener('click', async () => {
+    const file = q('albumPhotoFile')?.files?.[0];
+    if (!file || !state.albumId) return;
+    try {
+      const image = await uploadImage(file);
+      await api(`/api/albums/${state.albumId}/photos`, { method: 'POST', body: { image } });
+      q('albumPhotoFile').value = '';
+      loadAlbum(state.albumId);
+    } catch (error) { toast(error.message); }
+  });
+  q('albumDeleteBtn')?.addEventListener('click', async () => {
+    if (!state.albumId || !window.confirm('Удалить альбом целиком?')) return;
+    try {
+      await api(`/api/albums/${state.albumId}`, { method: 'DELETE' });
+      location.hash = `#/albums/${encodeURIComponent(state.albumUser || '')}`;
+    } catch (error) { toast(error.message); }
+  });
 
   q('avatarBtn').addEventListener('click', (event) => { event.preventDefault(); q('avatarFile').click(); });
   q('avatarFile').addEventListener('change', async () => {

@@ -206,6 +206,21 @@ CREATE TABLE IF NOT EXISTS notifications (
     created_at REAL NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS albums (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL DEFAULT '',
+    created_at REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS photos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    album_id INTEGER REFERENCES albums(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS guestbook (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -1781,6 +1796,8 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch(r"/api/wall/(\d+)", path)
             if match and method == "DELETE":
                 return self.api_wall_delete(user, int(match.group(1)))
+            if match and method == "PATCH":
+                return self.api_wall_edit(user, int(match.group(1)))
             match = re.fullmatch(r"/api/(wall|feed)/comments/(\d+)", path)
             if match and method == "DELETE":
                 return self.api_comment_delete(user, match.group(1), int(match.group(2)))
@@ -1812,6 +1829,21 @@ class Handler(BaseHTTPRequestHandler):
                     "decline": self.api_friend_decline,
                     "remove": self.api_friend_remove,
                 }[match.group(1)](user)
+            if method == "GET" and path == "/api/albums":
+                return self.api_albums_list(user, qs)
+            if method == "POST" and path == "/api/albums":
+                return self.api_album_create(user)
+            match = re.fullmatch(r"/api/albums/(\d+)/photos", path)
+            if match and method == "POST":
+                return self.api_album_add_photo(user, int(match.group(1)))
+            match = re.fullmatch(r"/api/albums/(\d+)", path)
+            if match and method == "GET":
+                return self.api_album_get(user, int(match.group(1)))
+            if match and method == "DELETE":
+                return self.api_album_delete(user, int(match.group(1)))
+            match = re.fullmatch(r"/api/photos/(\d+)", path)
+            if match and method == "DELETE":
+                return self.api_photo_delete(user, int(match.group(1)))
             if method == "GET" and path == "/api/notifications":
                 return self.api_notifications(user)
             if method == "POST" and path == "/api/notifications/read":
@@ -2771,6 +2803,32 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(404, "user_not_found", "Пользователь не найден")
         people = users_by_ids(friend_ids(target["id"]))
         friends = [public_user(people[i], user["id"]) for i in sorted(people)]
+        birthdays_soon = []
+        if target["id"] == user["id"]:
+            today = datetime.date.today()
+            for person in people.values():
+                parts = (person["birthday"] or "").split("-")
+                if len(parts) != 3:
+                    continue
+                try:
+                    month, day = int(parts[1]), int(parts[2])
+                    upcoming = datetime.date(today.year, month, day)
+                except ValueError:
+                    continue
+                if upcoming < today:
+                    try:
+                        upcoming = upcoming.replace(year=today.year + 1)
+                    except ValueError:
+                        upcoming = datetime.date(today.year + 1, month, 28)
+                days_left = (upcoming - today).days
+                if days_left <= 14:
+                    birthdays_soon.append({
+                        "username": person["username"],
+                        "displayName": person["display_name"],
+                        "birthday": person["birthday"],
+                        "inDays": days_left,
+                    })
+            birthdays_soon.sort(key=lambda item: item["inDays"])
         incoming, outgoing = [], []
         if target["id"] == user["id"]:
             rows = query(
@@ -2797,6 +2855,7 @@ class Handler(BaseHTTPRequestHandler):
             "friends": friends,
             "incoming": incoming,
             "outgoing": outgoing,
+            "birthdaysSoon": birthdays_soon,
         })
 
     def api_feed_friends(self, user):
@@ -2882,6 +2941,110 @@ class Handler(BaseHTTPRequestHandler):
             (user["id"],),
         )
         return self.send_json({"ok": True, "unread": 0})
+
+    def api_albums_list(self, user, qs):
+        name = clean_username(qs.get("user") or user["username"])
+        target = query_one("SELECT * FROM users WHERE username=?", (name,))
+        if target is None:
+            raise ApiError(404, "user_not_found", "Пользователь не найден")
+        rows = query("SELECT * FROM albums WHERE user_id=? ORDER BY id ASC", (target["id"],))
+        albums = []
+        for row in rows:
+            stats = query_one(
+                "SELECT COUNT(*) AS n, (SELECT name FROM photos WHERE album_id=? ORDER BY id ASC LIMIT 1) AS cover "
+                "FROM photos WHERE album_id=?",
+                (row["id"], row["id"]),
+            )
+            albums.append({
+                "id": row["id"], "title": row["title"],
+                "photoCount": stats["n"], "cover": stats["cover"] or "",
+                "createdAt": row["created_at"],
+            })
+        return self.send_json({
+            "ok": True, "isMe": target["id"] == user["id"],
+            "owner": public_user(target, user["id"]), "albums": albums,
+        })
+
+    def api_album_create(self, user):
+        data = self.read_json()
+        title = clean_text(data.get("title"), 60).replace("\n", " ")
+        if not title:
+            raise ApiError(400, "empty_title", "Название альбома пустое")
+        album_id = execute(
+            "INSERT INTO albums(user_id,title,created_at) VALUES(?,?,?)",
+            (user["id"], title, now()),
+        )
+        return self.send_json({"ok": True, "album": {"id": album_id, "title": title}})
+
+    def _album_row(self, album_id):
+        row = query_one(
+            "SELECT a.*, u.username AS owner_username FROM albums a JOIN users u ON u.id=a.user_id WHERE a.id=?",
+            (album_id,),
+        )
+        if row is None:
+            raise ApiError(404, "album_not_found", "Альбом не найден")
+        return row
+
+    def api_album_get(self, user, album_id):
+        album = self._album_row(album_id)
+        photos = query("SELECT * FROM photos WHERE album_id=? ORDER BY id DESC", (album_id,))
+        return self.send_json({
+            "ok": True, "isMe": album["user_id"] == user["id"],
+            "album": {
+                "id": album["id"], "title": album["title"],
+                "ownerId": album["user_id"], "ownerUsername": album["owner_username"],
+                "createdAt": album["created_at"],
+            },
+            "photos": [
+                {"id": p["id"], "name": p["name"], "createdAt": p["created_at"]}
+                for p in photos
+            ],
+        })
+
+    def api_album_add_photo(self, user, album_id):
+        album = self._album_row(album_id)
+        if album["user_id"] != user["id"]:
+            raise ApiError(403, "forbidden", "Можно добавлять фото только в свои альбомы")
+        data = self.read_json()
+        image = validate_image(data.get("image"))
+        if not image:
+            raise ApiError(400, "bad_image", "Не выбрано фото")
+        photo_id = execute(
+            "INSERT INTO photos(user_id,album_id,name,created_at) VALUES(?,?,?,?)",
+            (user["id"], album_id, image, now()),
+        )
+        return self.send_json({"ok": True, "photo": {"id": photo_id, "name": image}})
+
+    def api_album_delete(self, user, album_id):
+        album = self._album_row(album_id)
+        if album["user_id"] != user["id"]:
+            raise ApiError(403, "forbidden", "Нельзя удалить чужой альбом")
+        execute("DELETE FROM albums WHERE id=?", (album_id,))
+        return self.send_json({"ok": True})
+
+    def api_photo_delete(self, user, photo_id):
+        photo = query_one("SELECT * FROM photos WHERE id=?", (photo_id,))
+        if photo is None:
+            raise ApiError(404, "photo_not_found", "Фото не найдено")
+        if photo["user_id"] != user["id"] and not is_staff(user):
+            raise ApiError(403, "forbidden", "Нельзя удалить чужое фото")
+        execute("DELETE FROM photos WHERE id=?", (photo_id,))
+        return self.send_json({"ok": True})
+
+    def api_wall_edit(self, user, post_id: int):
+        post = query_one("SELECT * FROM wall_posts WHERE id=?", (post_id,))
+        if post is None:
+            raise ApiError(404, "post_not_found", "Запись не найдена")
+        author_id = post["author_id"] or post["user_id"]
+        if author_id != user["id"]:
+            raise ApiError(403, "forbidden", "Редактировать можно только свою запись")
+        data = self.read_json()
+        body = clean_text(data.get("body"), 2000)
+        if not body and not post["image"]:
+            raise ApiError(400, "empty_post", "Запись пустая")
+        execute("UPDATE wall_posts SET body=? WHERE id=?", (body, post_id))
+        row = query_one(self.WALL_SELECT + " WHERE w.id=?", (post_id,))
+        return self.send_json({"ok": True, "post": wall_post_json(row, user["id"])})
 
     FEED_SELECT = """
         SELECT f.*, u.display_name AS author_name, u.username AS author_username,

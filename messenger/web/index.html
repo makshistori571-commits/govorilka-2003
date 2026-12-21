@@ -348,11 +348,13 @@
             <tr><td class="box__body">
               <div id="profileFriends"><font face="Tahoma" size="2" color="#777777">загружаем…</font></div>
               <div id="profileRequests"></div>
+              <div id="profileBirthdays"></div>
             </td></tr>
           </table>
 
           <table class="box" cellpadding="6" cellspacing="0">
-            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ФОТОГРАФИИ</b></font></td></tr>
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ФОТОГРАФИИ</b></font></td>
+            <td class="box__head" align="right"><a id="albumsLink" href="#/albums" style="color:#FAF5E1"><font face="Tahoma" size="1"><b>все альбомы »</b></font></a></td></tr>
             <tr><td class="box__body"><div class="photos-grid" id="profilePhotos"><font face="Tahoma" size="2" color="#777777">загружаем…</font></div></td></tr>
           </table>
 
@@ -395,6 +397,44 @@
           </table>
 
           <div id="profilePosts"></div>
+        </section>
+
+        <!-- АЛЬБОМЫ -->
+        <section class="view" id="view-albums" hidden>
+          <table class="section-head" cellpadding="4" cellspacing="0">
+            <tr><td><font face="Impact" size="5" color="#7A0C12" id="albumsHead">АЛЬБОМЫ</font></td></tr>
+          </table>
+          <table class="box composer-box" cellpadding="6" cellspacing="0" id="albumsOwnBox" hidden>
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>СОЗДАТЬ АЛЬБОМ</b></font></td></tr>
+            <tr><td class="box__body">
+              <table cellpadding="3" width="100%"><tr>
+                <td><input id="albumTitleInput" maxlength="60" placeholder="Название альбома" /></td>
+                <td width="1"><button class="retro-btn retro-btn--red" type="button" id="albumCreateBtn"><font face="Tahoma" size="2" color="#FAF5E1"><b>СОЗДАТЬ</b></font></button></td>
+              </tr></table>
+            </td></tr>
+          </table>
+          <div class="albums-grid" id="albumList"></div>
+        </section>
+
+        <!-- ОДИН АЛЬБОМ -->
+        <section class="view" id="view-album" hidden>
+          <table class="section-head" cellpadding="4" cellspacing="0">
+            <tr><td><font face="Tahoma" size="2"><a href="#/albums" id="albumBack"><b>← к альбомам</b></a></font></td>
+            <td align="right"><font face="Impact" size="4" color="#7A0C12" id="albumTitleHead">АЛЬБОМ</font></td></tr>
+          </table>
+          <div id="albumActions" hidden>
+            <table class="box composer-box" cellpadding="6" cellspacing="0">
+              <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ДОБАВИТЬ ФОТО</b></font></td></tr>
+              <tr><td class="box__body">
+                <table cellpadding="3" width="100%"><tr>
+                  <td><input type="file" id="albumPhotoFile" accept="image/*" /></td>
+                  <td width="1"><button class="retro-btn retro-btn--red" type="button" id="albumAddBtn"><font face="Tahoma" size="2" color="#FAF5E1"><b>ДОБАВИТЬ</b></font></button></td>
+                  <td width="1"><button class="retro-btn retro-btn--small" type="button" id="albumDeleteBtn"><font face="Tahoma" size="1"><b>УДАЛИТЬ АЛЬБОМ</b></font></button></td>
+                </tr></table>
+              </td></tr>
+            </table>
+          </div>
+          <div class="photos-grid" id="albumPhotos"></div>
         </section>
 
         <!-- УВЕДОМЛЕНИЯ -->
@@ -448,6 +488,7 @@
               </form>
             </td></tr>
           </table>
+          <div style="margin-bottom:8px"><input id="publicSearch" maxlength="60" placeholder="Поиск паблика по названию или описанию..." /></div>
           <div id="publicList"></div>
         </section>
 
