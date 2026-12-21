@@ -1063,3 +1063,98 @@ textarea { resize: vertical; }
   .wa__eq-band { min-width: 16px; }
   .wa__time { font-size: 22px; min-width: 74px; }
 }
+
+/* ===================== адаптация: ПК / планшеты / телефоны ===================== */
+/* Глобальные страховки от горизонтальных вылезаний. */
+html, body { overflow-x: hidden; }
+body { min-width: 0; }
+img { max-width: 100%; }
+table { max-width: 100%; }
+.col-main { min-width: 0; }
+input[type="file"] { max-width: 100%; }
+
+/* Высота чата под viewport, а не фиксированные пиксели. */
+.chat-messages { height: clamp(300px, 52vh, 520px); }
+
+/* Широкий ПК: шире каркас, крупнее текст и картинки. */
+@media (min-width: 1280px) {
+  .masthead, .layout, .topnav { width: min(1360px, 100%); }
+  body { font-size: 15px; }
+  .post__image { max-height: 420px; }
+  .cassette-frame__screen iframe { height: 720px; }
+}
+
+/* Планшет / узкий ноутбук. */
+@media (max-width: 1024px) {
+  .col-left { width: 200px; }
+  .col-right { width: 160px; }
+  .chat-side { width: 160px; }
+  .profile-stat { padding: 5px 8px; }
+}
+
+/* Телефон. */
+@media (max-width: 760px) {
+  .chat-messages { height: clamp(260px, 45vh, 400px); }
+  .msg__actions { white-space: normal; }
+  .msg__meta { overflow-wrap: anywhere; }
+  .online-row, .comment { overflow-wrap: anywhere; }
+
+  /* Композеры: поле ввода, файл и кнопка — в столбик на всю ширину. */
+  .composer-box table, .composer-box tbody, .composer-box tr, .composer-box td,
+  .composer table, .composer tbody, .composer tr, .composer td {
+    display: block; width: 100% !important;
+  }
+  .composer .retro-btn { width: 100%; }
+  .composer-box .retro-btn { width: 100%; margin-top: 4px; }
+}
+
+@media (max-width: 640px) {
+  /* Шапка столбиком: логотип, бегущая строка, счётчик, подпись. */
+  .masthead, .masthead tbody, .masthead tr, .masthead td {
+    display: block; width: 100% !important;
+  }
+  .masthead__logo { border-right: none; border-bottom: 3px solid var(--mustard); }
+  .masthead__counter { border-left: none; border-top: 2px solid var(--mustard); }
+  .masthead__logo font[size="7"] { font-size: clamp(28px, 9vw, 40px); }
+  .masthead__ticker marquee { display: block; }
+
+  /* Боковые колонки — во всю ширину, по одному блоку. */
+  .col-left .box, .col-right .box { display: block; width: 100%; }
+
+  /* Профиль столбиком, статистика не вылезает за экран. */
+  .profile-hero, .profile-hero tbody, .profile-hero tr, .profile-hero td {
+    display: block; width: 100% !important; text-align: center;
+  }
+  .profile-hero__ava { border-right: none; border-bottom: 2px dashed rgba(122,12,18,.35); }
+  .profile-hero__ava .avatar { margin: 0 auto; }
+  .profile-stats { table-layout: fixed; width: 100%; }
+  .profile-stat { padding: 5px 4px; }
+  .profile-stat__label { white-space: normal; }
+
+  /* Паблик-шапка: заголовок не распирает экран. */
+  .site-hero__title { font-size: clamp(20px, 6vw, 30px); overflow-wrap: anywhere; }
+  .site-hero, .site-hero tbody, .site-hero tr, .site-hero td {
+    display: block; width: 100% !important;
+  }
+  .site-hero td:first-child { text-align: center; }
+
+  .news-grid td { padding: 3px 0; }
+}
+
+@media (max-width: 480px) {
+  .win-body { padding: 10px; }
+  .auth-window font[size="7"] { font-size: clamp(26px, 10vw, 38px); }
+  .section-head font[size="5"] { font-size: clamp(20px, 7vw, 28px); }
+  .chat-messages { height: 42vh; }
+  .sticker { width: 72px; height: 72px; }
+  .odometer span { width: 10px; font-size: 10px; }
+  .wa__eq-band { min-width: 0; }
+  .wa__eq-bands { gap: 2px; }
+  .wa__pl-buttons { flex-wrap: wrap; }
+}
+
+@media (max-width: 360px) {
+  .profile-stat__value font { font-size: 18px; }
+  .retro-btn { padding: 5px 8px; }
+  .masthead__counter .odometer span { width: 9px; font-size: 9px; }
+}
