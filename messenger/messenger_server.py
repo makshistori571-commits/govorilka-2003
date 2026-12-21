@@ -686,6 +686,44 @@ def ensure_lobby() -> None:
             )
 
 
+# --------------------------------------------------------------------------
+# Watchbot: an invisible presence bot. It never posts and never appears in
+# user lists (status "invisible" reads as offline to everyone else, and
+# /api/users filters it out); it only keeps last_seen fresh so the server
+# always has a heartbeat user. Disable with GOVORILKA_BOT=0.
+# --------------------------------------------------------------------------
+BOT_USERNAME = os.environ.get("GOVORILKA_BOT_NAME", "watchbot")
+
+
+def ensure_watchbot() -> None:
+    row = query_one("SELECT id FROM users WHERE username=?", (BOT_USERNAME,))
+    if row is None:
+        salt, digest = hash_password(secrets.token_urlsafe(32))
+        execute(
+            "INSERT INTO users(username, display_name, password_salt, password_hash, "
+            "avatar_color, status, status_text, role, last_seen, created_at) "
+            "VALUES(?,?,?,?,?,'invisible','','user',?,?)",
+            (BOT_USERNAME, BOT_USERNAME, salt, digest, "#555555", now(), now()),
+        )
+    else:
+        execute(
+            "UPDATE users SET status='invisible', status_text='' WHERE username=?",
+            (BOT_USERNAME,),
+        )
+
+
+def _watchbot_loop() -> None:
+    while True:
+        try:
+            execute(
+                "UPDATE users SET status='invisible', status_text='', last_seen=? WHERE username=?",
+                (now(), BOT_USERNAME),
+            )
+        except Exception:
+            pass
+        time.sleep(45)
+
+
 def join_lobby(user_id: int) -> int:
     ensure_lobby()
     lobby = query_one("SELECT * FROM chats WHERE code='LOBBY'")
@@ -1720,8 +1758,8 @@ class Handler(BaseHTTPRequestHandler):
     def api_users(self, user, qs: dict):
         term = clean_text(qs.get("q", ""), 60).lower()
         rows = query(
-            "SELECT * FROM users WHERE id<>? ORDER BY last_seen DESC, display_name LIMIT 300",
-            (user["id"],),
+            "SELECT * FROM users WHERE id<>? AND username<>? ORDER BY last_seen DESC, display_name LIMIT 300",
+            (user["id"], BOT_USERNAME),
         )
         if term:
             # SQLite's lower()/NOCASE only fold ASCII, so Cyrillic is filtered here.
@@ -2912,6 +2950,10 @@ def main() -> None:
     seed_counter()
     seed_publics()
     seed_guestbook()
+    if os.environ.get("GOVORILKA_BOT", "1") != "0":
+        ensure_watchbot()
+        threading.Thread(target=_watchbot_loop, daemon=True, name="watchbot").start()
+        print(f"Невидимый watchbot активен: {BOT_USERNAME}")
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"Говорилка запущена: http://{HOST}:{PORT}")
     try:
