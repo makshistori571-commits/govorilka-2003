@@ -344,7 +344,7 @@ function bumpVisits() {
 }
 
 /* ------------------------------------------------------------------ routing */
-const VIEW_IDS = ['home', 'chat', 'wall', 'profile', 'feed', 'publics', 'public', 'guestbook', 'cassette', 'people'];
+const VIEW_IDS = ['home', 'chat', 'wall', 'profile', 'notifications', 'feed', 'publics', 'public', 'guestbook', 'cassette', 'people'];
 
 function route() {
   const raw = location.hash.replace(/^#\/?/, '');
@@ -363,6 +363,7 @@ function route() {
   if (view === 'chat') openLobby();
   if (view === 'wall') loadWall();
   if (view === 'profile') loadProfile(state.profileUsername);
+  if (view === 'notifications') loadNotifications();
   if (view === 'feed') loadFeed();
   if (view === 'publics') loadPublics();
   if (view === 'public' && state.publicSlug) loadPublic(state.publicSlug);
@@ -1226,7 +1227,7 @@ async function loadGeoWeather(coords) {
 }
 
 function loadGeoAuto() {
-  loadGeoNews();
+  // Новости из профиля убраны по просьбе владельца; погода осталась.
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('govorilka.geo') || 'null'); } catch { /* ignore */ }
   if (saved && saved.lat) loadGeoWeather(saved);
@@ -1247,6 +1248,45 @@ function requestGeo() {
   }, () => {
     box.replaceChildren(T('Геолокация запрещена — разреши доступ в браузере и попробуй снова.', 2, '#777777'));
   }, { timeout: 8000 });
+}
+
+/* ------------------------------------------------------------ notifications */
+async function refreshNotifBadge() {
+  const badge = q('notifBadge');
+  if (!badge || !state.me) return;
+  try {
+    const data = await api('/api/notifications');
+    badge.hidden = !data.unread;
+    badge.textContent = data.unread ? ` ${data.unread} ` : '';
+  } catch { /* badge is decorative */ }
+}
+
+async function loadNotifications() {
+  const box = q('notifList');
+  if (!box) return;
+  try {
+    const data = await api('/api/notifications');
+    box.replaceChildren();
+    for (const item of data.items) {
+      box.append(h('div', { class: `notif-item ${item.read ? '' : 'is-unread'}`.trim() },
+        item.actor ? profileLink(item.actor.username, avatar(item.actor, true)) : null,
+        h('span', {},
+          item.actor ? profileLink(item.actor.username, T(item.actor.displayName, 2, '#7A0C12', 'Tahoma', true)) : null,
+          ' ', T(item.text, 2),
+          item.link ? h('div', {}, h('a', { href: `#${item.link}` }, T('посмотреть', 1, '#7A0C12'))) : null,
+          h('div', {}, MONO(`${fmtDay(item.createdAt)} ${fmtTime(item.createdAt)}`)),
+        ),
+      ));
+    }
+    if (!data.items.length) {
+      box.append(T('Уведомлений ещё нет. Появится, когда кто-то напишет на стене, лайкнет или подружится.', 2, '#777777'));
+    }
+    if (data.unread) {
+      api('/api/notifications/read', { method: 'POST', body: {} })
+        .then(refreshNotifBadge)
+        .catch(() => {});
+    }
+  } catch (error) { toast(error.message); }
 }
 
 /* ------------------------------------------------------------------ feed */
@@ -1288,6 +1328,11 @@ function renderPost(post, kind, reload = null) {
     body.style.float = 'none';
     body.append(h('div', { class: 'post__title' }, T(post.title, 4, '#7A0C12', 'Tahoma', true)));
   }
+  if (post.repostFrom) {
+    body.append(h('div', { class: 'post__repost' },
+      T('↻ перепост записи ', 1, '#777777'),
+      profileLink(post.repostFrom, T(`@${post.repostFrom}`, 1, '#7A0C12'))));
+  }
   appendMessageBody(body, post.body);
   if (post.image) body.append(h('br'), h('img', { class: 'post__image', src: `/media/${post.image}`, alt: 'картинка' }));
   card.append(body, h('div', { style: { clear: 'both' } }));
@@ -1320,6 +1365,28 @@ function renderPost(post, kind, reload = null) {
     }, T(post.liked ? '♥' : '♡', 3, '#7A0C12', 'Tahoma'));
     const likeCount = h('span', {}, T(`♥ ${post.likes || 0}`, 2, '#7A0C12'));
     foot.append(likeBtn, ' ', likeCount, ' ');
+    foot.append(' ', h('button', {
+      class: 'retro-btn retro-btn--small', type: 'button',
+      onClick: async () => {
+        try {
+          await api(`/api/wall/${post.id}/repost`, { method: 'POST' });
+          toast('Запись теперь на твоей стене');
+          refresh();
+        } catch (error) { toast(error.message); }
+      },
+    }, T('ПОДЕЛИТЬСЯ', 1)));
+    if (post.author.username === state.me?.username || post.ownerUsername === state.me?.username) {
+      foot.append(' ', h('button', {
+        class: 'retro-btn retro-btn--small', type: 'button',
+        onClick: async () => {
+          if (!window.confirm('Удалить запись?')) return;
+          try {
+            await api(`/api/wall/${post.id}`, { method: 'DELETE' });
+            refresh();
+          } catch (error) { toast(error.message); }
+        },
+      }, T('УДАЛИТЬ', 1)));
+    }
   }
   foot.append(h('button', {
     class: 'retro-btn retro-btn--small', type: 'button',
@@ -1330,12 +1397,24 @@ function renderPost(post, kind, reload = null) {
   const comments = h('div', { hidden: true });
   for (const comment of post.comments || []) {
     const nameNode = T(`${comment.name}: `, 1, comment.anon ? '#777777' : '#7A0C12');
-    comments.append(h('div', { class: `comment ${comment.anon ? 'comment--anon' : ''}` },
+    const row = h('div', { class: `comment ${comment.anon ? 'comment--anon' : ''}` },
       h('span', { class: 'comment__name' }, comment.username && !comment.anon
         ? profileLink(comment.username, nameNode) : nameNode),
       h('span', {}, comment.body),
       ' ', MONO(fmtTime(comment.createdAt)),
-    ));
+    );
+    if (comment.username && !comment.anon && comment.username === state.me?.username) {
+      row.append(' ', h('button', {
+        class: 'msg-action', type: 'button',
+        onClick: async () => {
+          try {
+            await api(`/api/${kind}/comments/${comment.id}`, { method: 'DELETE' });
+            refresh();
+          } catch (error) { toast(error.message); }
+        },
+      }, T('[удалить]', 1, '#7A0C12')));
+    }
+    comments.append(row);
   }
   const nameInput = h('input', { maxlength: '40', placeholder: 'имя (для анонима)', style: { width: '140px' } });
   const bodyInput = h('input', { maxlength: '1000', placeholder: 'комментарий...', style: { width: '55%' } });
@@ -2297,6 +2376,13 @@ function init() {
   q('geoBtn')?.addEventListener('click', requestGeo);
   q('feedTabAll')?.addEventListener('click', () => setFeedMode('all'));
   q('feedTabFriends')?.addEventListener('click', () => setFeedMode('friends'));
+  q('notifReadAll')?.addEventListener('click', async () => {
+    try {
+      await api('/api/notifications/read', { method: 'POST', body: {} });
+      refreshNotifBadge();
+      loadNotifications();
+    } catch (error) { toast(error.message); }
+  });
   initGarland();
   initSnow();
 
@@ -2539,6 +2625,7 @@ function enterApp(user, chats) {
   appScreen.hidden = false;
   renderMe();
   renderSoundButton();
+  refreshNotifBadge();
   setChats(chats || []);
   route();
 }

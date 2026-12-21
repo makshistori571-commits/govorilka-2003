@@ -195,6 +195,17 @@ CREATE TABLE IF NOT EXISTS wall_likes (
     PRIMARY KEY (post_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL DEFAULT '',
+    actor_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    text TEXT NOT NULL DEFAULT '',
+    link TEXT NOT NULL DEFAULT '',
+    is_read INTEGER NOT NULL DEFAULT 0,
+    created_at REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS guestbook (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -404,6 +415,7 @@ def init_db() -> None:
         # now allow writing on someone else's wall, so the author is stored
         # separately from the wall owner.
         ensure_column(conn, "wall_posts", "author_id", "author_id INTEGER REFERENCES users(id) ON DELETE SET NULL")
+        ensure_column(conn, "wall_posts", "repost_of", "repost_of INTEGER REFERENCES wall_posts(id) ON DELETE SET NULL")
         # promote first user to owner for bootstrap
         row = conn.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1").fetchone()
         if row:
@@ -1125,6 +1137,16 @@ def friend_ids(user_id: int) -> list[int]:
     return [r["user_high"] if r["user_low"] == user_id else r["user_low"] for r in rows]
 
 
+def notify(recipient_id, kind, actor, text, link) -> None:
+    if not recipient_id or (actor and recipient_id == actor["id"]):
+        return
+    execute(
+        "INSERT INTO notifications(user_id,kind,actor_id,text,link,is_read,created_at) "
+        "VALUES(?,?,?,?,?,0,?)",
+        (recipient_id, kind, actor["id"] if actor else None, text, link, now()),
+    )
+
+
 def wall_post_json(row: sqlite3.Row, viewer_id: int = 0) -> dict:
     comments = query(
         """
@@ -1134,6 +1156,14 @@ def wall_post_json(row: sqlite3.Row, viewer_id: int = 0) -> dict:
         """,
         (row["id"],),
     )
+    repost_of = row["repost_of"] if "repost_of" in row.keys() else None
+    repost_from = None
+    if repost_of:
+        original = query_one(
+            "SELECT u.username FROM wall_posts w JOIN users u ON u.id=COALESCE(w.author_id, w.user_id) WHERE w.id=?",
+            (repost_of,),
+        )
+        repost_from = original["username"] if original else None
     like_count = query_one(
         "SELECT COUNT(*) AS n FROM wall_likes WHERE post_id=?", (row["id"],)
     )["n"]
@@ -1151,6 +1181,8 @@ def wall_post_json(row: sqlite3.Row, viewer_id: int = 0) -> dict:
         "likes": like_count,
         "liked": liked,
         "ownerUsername": row["owner_username"] if "owner_username" in row.keys() else None,
+        "repostOf": repost_of,
+        "repostFrom": repost_from,
         "author": {
             "displayName": row["author_name"],
             "username": row["author_username"],
@@ -1743,6 +1775,15 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch(r"/api/wall/(\d+)/like", path)
             if match and method == "POST":
                 return self.api_wall_like(user, int(match.group(1)))
+            match = re.fullmatch(r"/api/wall/(\d+)/repost", path)
+            if match and method == "POST":
+                return self.api_wall_repost(user, int(match.group(1)))
+            match = re.fullmatch(r"/api/wall/(\d+)", path)
+            if match and method == "DELETE":
+                return self.api_wall_delete(user, int(match.group(1)))
+            match = re.fullmatch(r"/api/(wall|feed)/comments/(\d+)", path)
+            if match and method == "DELETE":
+                return self.api_comment_delete(user, match.group(1), int(match.group(2)))
             if method == "GET" and path == "/api/feed":
                 return self.api_feed(user)
             if method == "GET" and path == "/api/feed/friends":
@@ -1771,6 +1812,10 @@ class Handler(BaseHTTPRequestHandler):
                     "decline": self.api_friend_decline,
                     "remove": self.api_friend_remove,
                 }[match.group(1)](user)
+            if method == "GET" and path == "/api/notifications":
+                return self.api_notifications(user)
+            if method == "POST" and path == "/api/notifications/read":
+                return self.api_notifications_read(user)
             if method == "GET" and path == "/api/publics":
                 return self.api_publics(user)
             if method == "POST" and path == "/api/publics":
@@ -2570,11 +2615,15 @@ class Handler(BaseHTTPRequestHandler):
             "INSERT INTO wall_posts(user_id, author_id, body, image, created_at) VALUES(?,?,?,?,?)",
             (owner["id"], user["id"], body, image, now()),
         )
+        if owner["id"] != user["id"]:
+            notify(owner["id"], "wall_post", user,
+                   f"{user['display_name']} написал на вашей стене", f"/profile/{owner['username']}")
         row = query_one(self.WALL_SELECT + " WHERE w.id=?", (post_id,))
         return self.send_json({"ok": True, "post": wall_post_json(row, user["id"])})
 
     def api_wall_comment(self, user, post_id: int):
-        if query_one("SELECT 1 FROM wall_posts WHERE id=?", (post_id,)) is None:
+        post_row = query_one("SELECT * FROM wall_posts WHERE id=?", (post_id,))
+        if post_row is None:
             raise ApiError(404, "post_not_found", "Запись не найдена")
         data = self.read_json()
         body = clean_text(data.get("body"), 1000)
@@ -2591,10 +2640,17 @@ class Handler(BaseHTTPRequestHandler):
                 "INSERT INTO wall_comments(post_id,user_id,body,created_at) VALUES(?,?,?,?)",
                 (post_id, user["id"], body, now()),
             )
+        if not data.get("anon"):
+            owner_row = query_one("SELECT username FROM users WHERE id=?", (post_row["user_id"],))
+            if owner_row:
+                notify(post_row["user_id"], "wall_comment", user,
+                       f"{user['display_name']} прокомментировал вашу запись",
+                       f"/profile/{owner_row['username']}")
         return self.send_json({"ok": True})
 
     def api_wall_like(self, user, post_id: int):
-        if query_one("SELECT 1 FROM wall_posts WHERE id=?", (post_id,)) is None:
+        post_row = query_one("SELECT * FROM wall_posts WHERE id=?", (post_id,))
+        if post_row is None:
             raise ApiError(404, "post_not_found", "Запись не найдена")
         existing = query_one(
             "SELECT 1 FROM wall_likes WHERE post_id=? AND user_id=?", (post_id, user["id"])
@@ -2607,6 +2663,11 @@ class Handler(BaseHTTPRequestHandler):
                 "INSERT INTO wall_likes(post_id,user_id,created_at) VALUES(?,?,?)",
                 (post_id, user["id"], now()),
             )
+            owner_row = query_one("SELECT username FROM users WHERE id=?", (post_row["user_id"],))
+            if owner_row:
+                notify(post_row["user_id"], "wall_like", user,
+                       f"{user['display_name']} понравилась ваша запись",
+                       f"/profile/{owner_row['username']}")
             liked = True
         count = query_one("SELECT COUNT(*) AS n FROM wall_likes WHERE post_id=?", (post_id,))["n"]
         return self.send_json({"ok": True, "liked": liked, "likes": count})
@@ -2658,12 +2719,16 @@ class Handler(BaseHTTPRequestHandler):
                 "UPDATE friendships SET status='friends' WHERE user_low=? AND user_high=?",
                 (low, high),
             )
+            notify(row["initiator_id"], "friend_accept", user,
+                   f"{user['display_name']} теперь ваш друг", f"/profile/{user['username']}")
             return self.send_json({"ok": True, "status": "friends"})
         execute(
             "INSERT INTO friendships(user_low,user_high,initiator_id,status,created_at) "
             "VALUES(?,?,?,'pending',?)",
             (low, high, user["id"], now()),
         )
+        notify(target["id"], "friend_request", user,
+               f"{user['display_name']} хочет с вами дружить", f"/profile/{user['username']}")
         return self.send_json({"ok": True, "status": "outgoing"})
 
     def api_friend_accept(self, user):
@@ -2678,6 +2743,8 @@ class Handler(BaseHTTPRequestHandler):
             "UPDATE friendships SET status='friends' WHERE user_low=? AND user_high=?",
             (low, high),
         )
+        notify(row["initiator_id"], "friend_accept", user,
+               f"{user['display_name']} теперь ваш друг", f"/profile/{user['username']}")
         return self.send_json({"ok": True, "status": "friends"})
 
     def api_friend_decline(self, user):
@@ -2743,6 +2810,79 @@ class Handler(BaseHTTPRequestHandler):
         )
         return self.send_json({"ok": True, "posts": [feed_post_json(r, user["id"]) for r in rows]})
 
+    def api_wall_delete(self, user, post_id: int):
+        post = query_one("SELECT * FROM wall_posts WHERE id=?", (post_id,))
+        if post is None:
+            raise ApiError(404, "post_not_found", "Запись не найдена")
+        author_id = post["author_id"] or post["user_id"]
+        if user["id"] not in (author_id, post["user_id"]) and not is_staff(user):
+            raise ApiError(403, "forbidden", "Нельзя удалить чужую запись")
+        execute("DELETE FROM wall_posts WHERE id=?", (post_id,))
+        return self.send_json({"ok": True})
+
+    def api_wall_repost(self, user, post_id: int):
+        original = query_one(self.WALL_SELECT + " WHERE w.id=?", (post_id,))
+        if original is None:
+            raise ApiError(404, "post_not_found", "Запись не найдена")
+        new_id = execute(
+            "INSERT INTO wall_posts(user_id,author_id,body,image,repost_of,created_at) "
+            "VALUES(?,?,?,?,?,?)",
+            (user["id"], user["id"], original["body"], original["image"], post_id, now()),
+        )
+        author_id = original["author_id"] or original["user_id"]
+        notify(author_id, "wall_repost", user,
+               f"{user['display_name']} поделился вашей записью", f"/profile/{user['username']}")
+        row = query_one(self.WALL_SELECT + " WHERE w.id=?", (new_id,))
+        return self.send_json({"ok": True, "post": wall_post_json(row, user["id"])})
+
+    def api_comment_delete(self, user, kind: str, comment_id: int):
+        table = "wall_comments" if kind == "wall" else "feed_comments"
+        comment = query_one(f"SELECT * FROM {table} WHERE id=?", (comment_id,))
+        if comment is None:
+            raise ApiError(404, "comment_not_found", "Комментарий не найден")
+        if comment["user_id"] != user["id"] and not is_staff(user):
+            raise ApiError(403, "forbidden", "Нельзя удалить чужой комментарий")
+        execute(f"DELETE FROM {table} WHERE id=?", (comment_id,))
+        return self.send_json({"ok": True})
+
+    def api_notifications(self, user):
+        rows = query(
+            "SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 30",
+            (user["id"],),
+        )
+        unread = query_one(
+            "SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND is_read=0",
+            (user["id"],),
+        )["n"]
+        people = users_by_ids([r["actor_id"] for r in rows])
+        items = []
+        for row in rows:
+            actor = people.get(row["actor_id"]) if row["actor_id"] else None
+            items.append({
+                "id": row["id"],
+                "kind": row["kind"],
+                "text": row["text"],
+                "link": row["link"],
+                "read": bool(row["is_read"]),
+                "createdAt": row["created_at"],
+                "actor": (
+                    {
+                        "username": actor["username"],
+                        "displayName": actor["display_name"],
+                        "avatar": actor["avatar"] or "",
+                        "avatarColor": actor["avatar_color"],
+                    } if actor else None
+                ),
+            })
+        return self.send_json({"ok": True, "items": items, "unread": unread})
+
+    def api_notifications_read(self, user):
+        execute(
+            "UPDATE notifications SET is_read=1 WHERE user_id=? AND is_read=0",
+            (user["id"],),
+        )
+        return self.send_json({"ok": True, "unread": 0})
+
     FEED_SELECT = """
         SELECT f.*, u.display_name AS author_name, u.username AS author_username,
                u.avatar AS author_avatar, u.avatar_color AS author_color, u.status AS author_status,
@@ -2769,7 +2909,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"ok": True, "post": feed_post_json(row, user["id"])})
 
     def api_feed_star(self, user, post_id: int):
-        if query_one("SELECT 1 FROM feed_posts WHERE id=?", (post_id,)) is None:
+        post_row = query_one("SELECT * FROM feed_posts WHERE id=?", (post_id,))
+        if post_row is None:
             raise ApiError(404, "post_not_found", "Пост не найден")
         existing = query_one(
             "SELECT 1 FROM stars WHERE post_id=? AND user_id=?", (post_id, user["id"])
@@ -2782,12 +2923,15 @@ class Handler(BaseHTTPRequestHandler):
                 "INSERT INTO stars(post_id,user_id,created_at) VALUES(?,?,?)",
                 (post_id, user["id"], now()),
             )
+            notify(post_row["user_id"], "feed_star", user,
+                   f"{user['display_name']} оценил ваш пост", "/feed")
             starred = True
         count = query_one("SELECT COUNT(*) AS n FROM stars WHERE post_id=?", (post_id,))["n"]
         return self.send_json({"ok": True, "starred": starred, "count": count})
 
     def api_feed_comment(self, user, post_id: int):
-        if query_one("SELECT 1 FROM feed_posts WHERE id=?", (post_id,)) is None:
+        post_row = query_one("SELECT * FROM feed_posts WHERE id=?", (post_id,))
+        if post_row is None:
             raise ApiError(404, "post_not_found", "Пост не найден")
         data = self.read_json()
         body = clean_text(data.get("body"), 1000)
@@ -2804,6 +2948,9 @@ class Handler(BaseHTTPRequestHandler):
                 "INSERT INTO feed_comments(post_id,user_id,body,created_at) VALUES(?,?,?,?)",
                 (post_id, user["id"], body, now()),
             )
+        if not data.get("anon"):
+            notify(post_row["user_id"], "feed_comment", user,
+                   f"{user['display_name']} прокомментировал ваш пост", "/feed")
         return self.send_json({"ok": True})
 
     def api_guestbook(self):
