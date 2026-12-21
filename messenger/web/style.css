@@ -1174,30 +1174,33 @@ input[type="file"] { max-width: 100%; }
 .friend-actions { margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap; }
 
 /* ---------------- Новый год: гирлянда, снег, снеговик -------------------- */
-body { padding-top: 22px; }
+body { padding-top: 42px; }
 #nySnow {
   position: fixed; inset: 0; width: 100%; height: 100%;
   z-index: -1; pointer-events: none;
 }
+/* Гирлянда свисает дугами-фестонами (SVG рисует JS в initGarland). */
 .ny-garland {
-  position: fixed; top: 0; left: 0; right: 0; height: 26px; z-index: 960;
-  display: flex; justify-content: space-between; align-items: flex-start;
-  padding: 0 4px; pointer-events: none;
+  position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 960;
+  pointer-events: none; overflow: visible;
 }
-.ny-garland::before {
-  content: ""; position: absolute; top: 5px; left: 0; right: 0; height: 2px;
-  background: #232323; opacity: .8;
-}
+.ny-garland svg { display: block; }
 .ny-bulb {
-  position: relative; z-index: 1; width: 10px; height: 15px; margin-top: 6px;
-  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
-  background: var(--c, #ffd23f);
-  box-shadow: 0 0 10px 2px var(--c, #ffd23f);
+  filter: drop-shadow(0 0 6px var(--c, #ffd23f));
   animation: ny-blink 1.6s ease-in-out infinite alternate;
 }
 @keyframes ny-blink {
-  from { opacity: .45; filter: brightness(.7); }
-  to { opacity: 1; filter: brightness(1.25); }
+  from { opacity: .45; }
+  to { opacity: 1; }
+}
+/* Сугробы по низу фона. */
+.ny-drifts {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 84px;
+  z-index: -1; pointer-events: none;
+}
+.ny-drifts svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 640px) {
+  .ny-drifts { height: 54px; }
 }
 .ny-figures { text-align: center; }
 .ny-figures svg { max-width: 100%; height: auto; vertical-align: bottom; }

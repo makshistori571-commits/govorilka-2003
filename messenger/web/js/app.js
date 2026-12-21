@@ -1075,23 +1075,42 @@ function initGarland() {
   const box = q('nyGarland');
   if (!box) return;
   const colors = ['#ff4444', '#ffd23f', '#4ade80', '#60a5fa', '#ff8ad8'];
-  let built = 0;
+  let timer = null;
   const build = () => {
-    const count = Math.max(10, Math.min(48, Math.floor(window.innerWidth / 34)));
-    if (box.childElementCount && Math.abs(count - built) <= 3) { built = count; return; }
-    built = count;
-    box.replaceChildren();
-    for (let i = 0; i < count; i += 1) {
-      const bulb = h('span', { class: 'ny-bulb' });
-      bulb.style.setProperty('--c', colors[i % colors.length]);
-      bulb.style.marginTop = `${5 + Math.random() * 4}px`;
-      bulb.style.animationDelay = `${-Math.random() * 2}s`;
-      bulb.style.animationDuration = `${1.2 + Math.random() * 1.2}s`;
-      box.append(bulb);
+    const W = window.innerWidth;
+    const H = 56;
+    const segs = Math.max(2, Math.round(W / 230));
+    const segW = W / segs;
+    const sag = 34;
+    let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
+    let colorIdx = 0;
+    for (let s = 0; s < segs; s += 1) {
+      const x0 = s * segW;
+      const x1 = x0 + segW;
+      const cx = x0 + segW / 2;
+      const cy = 4 + sag * 2;
+      svg += `<path d="M ${x0.toFixed(1)} 4 Q ${cx.toFixed(1)} ${cy} ${x1.toFixed(1)} 4" fill="none" stroke="#232323" stroke-width="2.5"/>`;
+      const bulbs = Math.max(5, Math.round(segW / 28));
+      for (let i = 1; i <= bulbs; i += 1) {
+        const t = i / (bulbs + 1);
+        const mt = 1 - t;
+        const px = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
+        const py = mt * mt * 4 + 2 * mt * t * cy + t * t * 4;
+        const c = colors[colorIdx % colors.length];
+        colorIdx += 1;
+        const delay = (-Math.random() * 2).toFixed(2);
+        const dur = (1.2 + Math.random() * 1.2).toFixed(2);
+        svg += `<circle class="ny-bulb" cx="${px.toFixed(1)}" cy="${(py + 7).toFixed(1)}" r="6" fill="${c}" stroke="#111111" stroke-width="1" style="--c:${c};animation-delay:${delay}s;animation-duration:${dur}s"/>`;
+      }
     }
+    svg += '</svg>';
+    box.innerHTML = svg;
   };
   build();
-  window.addEventListener('resize', build);
+  window.addEventListener('resize', () => {
+    clearTimeout(timer);
+    timer = setTimeout(build, 160);
+  });
 }
 
 function initSnow() {
