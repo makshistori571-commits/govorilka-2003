@@ -247,6 +247,48 @@ _write_lock = threading.RLock()
 _typing: dict[tuple[int, int], float] = {}
 _login_failures: dict[str, list[float]] = {}
 
+# Anti-bot flood guards (in-memory, reset on restart).
+_reg_attempts_ip: dict[str, list[float]] = {}
+_reg_attempts_all: list[float] = []
+_send_log: dict[int, list[tuple[float, str]]] = {}
+_flood_lock = threading.Lock()
+
+
+def client_ip_of(handler) -> str:
+    forwarded = (handler.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    if forwarded:
+        return forwarded[:64]
+    return handler.client_address[0] if handler.client_address else "?"
+
+
+def check_register_rate(ip: str) -> None:
+    now_ts = now()
+    with _flood_lock:
+        mine = [ts for ts in _reg_attempts_ip.get(ip, []) if ts > now_ts - 600]
+        _reg_attempts_ip[ip] = mine
+        _reg_attempts_all[:] = [ts for ts in _reg_attempts_all if ts > now_ts - 600]
+        if len(mine) >= 4 or len(_reg_attempts_all) >= 12:
+            raise ApiError(429, "rate_limited", "Слишком много регистраций подряд — попробуй позже.")
+        mine.append(now_ts)
+        _reg_attempts_all.append(now_ts)
+
+
+def check_send_rate(user, body: str) -> None:
+    now_ts = now()
+    uid = user["id"]
+    age = now_ts - (user["created_at"] or now_ts)
+    with _flood_lock:
+        entries = [(ts, text) for ts, text in _send_log.get(uid, []) if ts > now_ts - 60]
+        _send_log[uid] = entries
+        if sum(1 for _, text in entries if text == body) >= 3:
+            raise ApiError(429, "rate_limited", "Одинаковые сообщения подряд запрещены — передохни минуту.")
+        if age < 600:
+            if len(entries) >= 4:
+                raise ApiError(429, "rate_limited", "Новый аккаунт: не больше 4 сообщений в минуту.")
+        elif len(entries) >= 30 or sum(1 for ts, _ in entries if ts > now_ts - 10) >= 10:
+            raise ApiError(429, "rate_limited", "Слишком быстро — подожди немного.")
+        entries.append((now_ts, body))
+
 
 class ApiError(Exception):
     def __init__(self, status: int, code: str, message: str):
@@ -1678,6 +1720,7 @@ class Handler(BaseHTTPRequestHandler):
     # -- auth --------------------------------------------------------------
     def api_register(self):
         data = self.read_json()
+        check_register_rate(client_ip_of(self))
         username = clean_username(data.get("username"))
         display = clean_display(data.get("displayName"), username)
         password = str(data.get("password") or "")
@@ -2051,6 +2094,7 @@ class Handler(BaseHTTPRequestHandler):
         body = clean_text(data.get("body"), LIMITS["message"])
         if not body:
             raise ApiError(400, "empty_message", "Сообщение пустое")
+        check_send_rate(user, body)
         message_id = insert_message(chat_id, user["id"], "text", body)
         row = next(
             (r for r in message_rows(chat_id, after=message_id - 1, limit=1) if r["id"] == message_id),
