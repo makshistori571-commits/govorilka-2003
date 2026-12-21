@@ -398,16 +398,38 @@ def prune_sessions() -> None:
 # --------------------------------------------------------------------------
 # Users and sessions
 # --------------------------------------------------------------------------
-def hash_password(password: str, salt_hex: str | None = None) -> tuple[str, str]:
+def _bound_salt(username: str, salt_hex: str) -> bytes:
+    """Password salt bound to the login: the same password and the same
+    stored salt still yield a different hash for a different username, so
+    a copied salt+hash pair cannot be replayed under another account."""
+    return (salt_hex + ":" + username.strip().lower()).encode("utf-8")
+
+
+def hash_password(
+    password: str, salt_hex: str | None = None, username: str | None = None
+) -> tuple[str, str]:
     salt_hex = salt_hex or secrets.token_hex(16)
+    if username:
+        # v2 scheme: derivation includes the login; marker stored in salt.
+        digest = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), _bound_salt(username, salt_hex), 180_000
+        ).hex()
+        return f"v2:{salt_hex}", digest
     digest = hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), 180_000
     ).hex()
     return salt_hex, digest
 
 
-def verify_password(password: str, salt_hex: str, expected: str) -> bool:
-    _, digest = hash_password(password, salt_hex)
+def verify_password(
+    password: str, salt_hex: str, expected: str, username: str | None = None
+) -> bool:
+    if salt_hex.startswith("v2:"):
+        if not username:
+            return False
+        _, digest = hash_password(password, salt_hex[3:], username=username)
+    else:
+        _, digest = hash_password(password, salt_hex)
     return secrets.compare_digest(digest, expected)
 
 
@@ -740,7 +762,7 @@ BOT_USERNAME = os.environ.get("GOVORILKA_BOT_NAME", "watchbot")
 def ensure_watchbot() -> None:
     row = query_one("SELECT id FROM users WHERE username=?", (BOT_USERNAME,))
     if row is None:
-        salt, digest = hash_password(secrets.token_urlsafe(32))
+        salt, digest = hash_password(secrets.token_urlsafe(32), username=BOT_USERNAME)
         execute(
             "INSERT INTO users(username, display_name, password_salt, password_hash, "
             "avatar_color, status, status_text, role, last_seen, created_at) "
@@ -1732,7 +1754,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "bad_password", "Пароль слишком длинный")
         if query_one("SELECT 1 FROM users WHERE username=?", (username,)):
             raise ApiError(409, "username_taken", "Этот логин уже занят")
-        salt, digest = hash_password(password)
+        salt, digest = hash_password(password, username=username)
         try:
             user_id = execute(
                 """
@@ -1761,9 +1783,18 @@ class Handler(BaseHTTPRequestHandler):
         ip = self.client_address[0] if self.client_address else "?"
         self.check_login_limit(ip)
         row = query_one("SELECT * FROM users WHERE username=?", (username,))
-        if row is None or not verify_password(password, row["password_salt"], row["password_hash"]):
+        if row is None or not verify_password(
+            password, row["password_salt"], row["password_hash"], username=row["username"]
+        ):
             self.note_login_failure(ip)
             raise ApiError(401, "bad_credentials", "Неверный логин или пароль")
+        if not row["password_salt"].startswith("v2:"):
+            # Transparent upgrade: rehash the verified password bound to the login.
+            new_salt, new_digest = hash_password(password, username=row["username"])
+            execute(
+                "UPDATE users SET password_salt=?, password_hash=? WHERE id=?",
+                (new_salt, new_digest, row["id"]),
+            )
         prune_sessions()
         token = create_session(row["id"])
         execute("UPDATE users SET last_seen=? WHERE id=?", (now(), row["id"]))
