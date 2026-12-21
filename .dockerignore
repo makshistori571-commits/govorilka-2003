@@ -1,0 +1,9 @@
+.git
+**/node_modules
+bulgakov-landing
+android
+dist
+*.tar.gz
+__pycache__
+messenger/data
+inbox

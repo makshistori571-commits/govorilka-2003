@@ -1,0 +1,15 @@
+# Render blueprint (free web service). In the Render dashboard choose
+# "New +" -> "Blueprint" and point it at this repo; Render reads this file.
+# Free services sleep after inactivity, so the first load after a pause can
+# take ~30-60 seconds. Data lives on the ephemeral disk and resets on redeploy
+# unless a paid persistent disk is attached.
+services:
+  - type: web
+    name: govorilka-2003
+    runtime: docker
+    dockerfilePath: ./free-server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: MESSENGER_HOST
+        value: 0.0.0.0

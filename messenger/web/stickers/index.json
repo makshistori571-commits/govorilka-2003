@@ -1,0 +1,84 @@
+{
+  "stickers": [
+    {
+      "file": "s01-smile.gif",
+      "title": "улыбка"
+    },
+    {
+      "file": "s02-laugh.gif",
+      "title": "смех"
+    },
+    {
+      "file": "s03-cry.gif",
+      "title": "слёзы"
+    },
+    {
+      "file": "s04-angry.gif",
+      "title": "злость"
+    },
+    {
+      "file": "s05-love.gif",
+      "title": "любовь"
+    },
+    {
+      "file": "s06-cool.gif",
+      "title": "крутой"
+    },
+    {
+      "file": "s07-nerd.gif",
+      "title": "ботан"
+    },
+    {
+      "file": "s08-party.gif",
+      "title": "праздник"
+    },
+    {
+      "file": "s09-sleep.gif",
+      "title": "сон"
+    },
+    {
+      "file": "s10-pirate.gif",
+      "title": "пират"
+    },
+    {
+      "file": "s11-devil.gif",
+      "title": "чёрт"
+    },
+    {
+      "file": "s12-angel.gif",
+      "title": "ангел"
+    },
+    {
+      "file": "s13-coffee.gif",
+      "title": "кофе"
+    },
+    {
+      "file": "s14-king.gif",
+      "title": "король"
+    },
+    {
+      "file": "s15-clown.gif",
+      "title": "клоун"
+    },
+    {
+      "file": "s16-alien.gif",
+      "title": "пришелец"
+    },
+    {
+      "file": "s17-snow.gif",
+      "title": "снеговик"
+    },
+    {
+      "file": "s18-wink.gif",
+      "title": "подмигивание"
+    },
+    {
+      "file": "s19-surprise.gif",
+      "title": "ой!"
+    },
+    {
+      "file": "s20-sparkle.gif",
+      "title": "блеск"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Fly.io config. Deploy from the workspace root:
+#   fly launch --config free-server/fly.toml --no-deploy
+#   fly volumes create govorilka_data --region ams --size 1
+#   fly deploy --config free-server/fly.toml
+# Note: brand-new Fly accounts may be asked for a payment card.
+app = "govorilka-2003"
+primary_region = "ams"
+
+[build]
+  dockerfile = "free-server/Dockerfile"
+
+[env]
+  MESSENGER_HOST = "0.0.0.0"
+
+[[mounts]]
+  source = "govorilka_data"
+  destination = "/app/messenger/data"
+
+[http_service]
+  internal_port = 8770
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0

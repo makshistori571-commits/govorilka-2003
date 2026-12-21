@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#7A0C12" />
+  <meta name="description" content="Говорилка 2003 — чат, стена, щитпостинг, паблики и музыка. Welcome back." />
+  <title>Говорилка 2003 :: welcome back :: главная</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+<!-- ==================== фон: газетный коллаж ==================== -->
+<div class="bg-collage" aria-hidden="true">
+  <div class="bg-collage__letters">
+    ГОВОРИЛКА 2003 ПРИВЕТ МИР ГОВОРИЛКА 2003 ПРИВЕТ МИР ГОВОРИЛКА 2003
+    1337 ICQ WELCOME BACK НОВОСТИ 2003 ГОВОРИЛКА 2003 ПРИВЕТ МИР
+  </div>
+  <div class="bg-collage__clip bg-collage__clip--1">© 2003<br>ВСЕ ПРАВА<br>ЗАЩИЩЕНЫ</div>
+  <div class="bg-collage__clip bg-collage__clip--2">НАШЁЛ<br>УЯЗВИМОСТЬ<br>В IE6</div>
+  <div class="bg-collage__clip bg-collage__clip--3">PIRATE<br>DVD<br>4.7 GB</div>
+  <div class="bg-collage__clip bg-collage__clip--4">ВЫ<br>ПОСЕТИТЕЛЬ<br>№ 1337</div>
+  <div class="bg-collage__rule"></div>
+  <div class="bg-collage__rule bg-collage__rule--2"></div>
+</div>
+
+<!-- ==================== провода и паутина ==================== -->
+<svg class="wires" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1000 700">
+  <g fill="none" stroke="#111111" stroke-width="1.4" opacity=".28">
+    <path d="M-10 110 C 120 40, 190 200, 320 130 S 540 10, 690 120 S 900 210, 1020 90" />
+    <path d="M-10 610 C 130 530, 220 690, 360 600 S 590 500, 730 620 S 930 670, 1020 580" />
+    <path d="M90 -10 C 60 140, 180 230, 130 360 S 40 560, 170 720" />
+    <path d="M910 -10 C 960 130, 840 250, 890 390 S 980 570, 860 720" />
+    <path d="M280 -10 C 320 120, 250 190, 300 280" />
+    <path d="M640 720 C 610 600, 700 520, 660 430" />
+  </g>
+  <g fill="#7A0C12" opacity=".45">
+    <circle cx="320" cy="130" r="4" /><circle cx="690" cy="120" r="4" />
+    <circle cx="360" cy="600" r="4" /><circle cx="730" cy="620" r="4" />
+    <circle cx="130" cy="360" r="4" /><circle cx="890" cy="390" r="4" />
+  </g>
+  <g class="web" fill="none" stroke="#111111" stroke-width="1" opacity=".22">
+    <path d="M0 0 L150 0 M0 0 L0 150 M0 0 L110 110 M0 0 L150 55 M0 0 L55 150 M0 0 L150 20 M0 0 L20 150" />
+    <path d="M0 25 Q25 12 25 0 M0 55 Q55 26 55 0 M0 90 Q90 42 90 0 M0 125 Q125 60 125 0"
+          transform="translate(0,0)" />
+    <path d="M25 30 Q40 58 30 75 M55 20 Q90 45 75 90 M90 12 Q130 40 130 90" />
+    <path d="M1000 700 L860 700 M1000 700 L1000 560 M1000 700 L890 590 M1000 700 L1000 620 M1000 700 L950 700"
+          transform="translate(-0.5,-0.5)" />
+  </g>
+</svg>
+
+<!-- ==================== грязный CRT ==================== -->
+<div class="crt" aria-hidden="true"></div>
+<div class="glitch-bar" aria-hidden="true"></div>
+
+<!-- ==================== ВХОД ==================== -->
+<section class="auth" id="authScreen">
+  <table class="auth-window" cellpadding="0" cellspacing="0">
+    <tr>
+      <td class="win-titlebar">
+        <font face="Tahoma" size="2" color="#F6F2E4"><b>Вход в систему Говорилка 2003</b></font>
+        <span class="win-buttons"><font face="Webdings" size="3">0</font><font face="Webdings" size="3">_</font><font face="Webdings" size="3">X</font></span>
+      </td>
+    </tr>
+    <tr>
+      <td class="win-body">
+        <div align="center">
+          <font face="Impact, Arial Black" size="7" color="#7A0C12">ГОВОРИЛКА</font>
+          <font face="Times New Roman" size="4" color="#111111"><b> · 2003 · welcome back</b></font>
+        </div>
+        <div class="auth-marquee"><marquee scrollamount="5" behavior="alternate">
+          <font face="Tahoma" size="2" color="#7A0C12">ВНИМАНИЕ! СИСТЕМА ОЖИДАЕТ ИДЕНТИФИКАЦИИ. НЕ ВВОДИТЕ ПАРОЛЬ СОСЕДА.</font>
+        </marquee></div>
+
+        <div class="auth-tabs">
+          <button type="button" class="retro-tab is-active" data-auth-tab="login"><font face="Tahoma" size="2"><b>Вход</b></font></button>
+          <button type="button" class="retro-tab" data-auth-tab="register"><font face="Tahoma" size="2"><b>Регистрация</b></font></button>
+        </div>
+
+        <form id="authForm" novalidate>
+          <table class="form-table" cellpadding="4" cellspacing="1">
+            <tr>
+              <td align="right"><font face="Tahoma" size="2"><b>Логин:</b></font></td>
+              <td><input name="username" autocomplete="username" maxlength="24" placeholder="alice" required /></td>
+            </tr>
+            <tr id="displayRow" hidden>
+              <td align="right"><font face="Tahoma" size="2"><b>Как зовут:</b></font></td>
+              <td><input name="displayName" maxlength="40" placeholder="Алиса" /></td>
+            </tr>
+            <tr>
+              <td align="right"><font face="Tahoma" size="2"><b>Пароль:</b></font></td>
+              <td><input name="password" type="password" autocomplete="current-password" maxlength="200" placeholder="******" required /></td>
+            </tr>
+            <tr>
+              <td colspan="2" align="center">
+                <p class="auth-error blink-soft" id="authError" role="alert"><font face="Tahoma" size="2" color="#7A0C12"></font></p>
+                <button class="retro-btn retro-btn--red" id="authSubmit" type="submit">
+                  <font face="Tahoma" size="2" color="#FAF5E1"><b>ВОЙТИ В СИСТЕМУ &gt;&gt;</b></font>
+                </button>
+              </td>
+            </tr>
+          </table>
+        </form>
+
+        <table class="auth-news" cellpadding="3" cellspacing="0">
+          <tr><td bgcolor="#E5C158"><font face="Tahoma" size="1"><b>НОВОСТИ САЙТА</b></font></td></tr>
+          <tr><td><font face="Times New Roman" size="2">• Общий чат открыт для всех.<br>• Паблики теперь отдельные мини-сайты.<br>• Музыка спрятана в меню слева.</font></td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</section>
+
+<!-- ==================== САЙТ ==================== -->
+<div id="appScreen" hidden>
+
+  <table class="masthead" cellpadding="0" cellspacing="0">
+    <tr>
+      <td class="masthead__logo" rowspan="2">
+        <font face="Impact, Arial Black" size="7" color="#F6F2E4">ГОВОРИЛКА</font><br />
+        <font face="Courier New" size="2" color="#E5C158">2003 · WELCOME BACK</font>
+      </td>
+      <td class="masthead__ticker">
+        <marquee scrollamount="7" id="topMarquee">
+          <font face="Tahoma" size="2" color="#E5C158">
+            *** ВЫ ВЫИГРАЛИ МИЛЛИОН *** НОВЫЕ СМАЙЛЫ *** ПРИВЕТ ИЗ 2003 *** ОБЩИЙ ЧАТ ОТКРЫТ *** МУЗЫКА РАБОТАЕТ *** САЙТ ЖИВЁТ СВОЕЙ ЖИЗНЬЮ ***
+          </font>
+        </marquee>
+      </td>
+      <td class="masthead__counter" rowspan="2">
+        <div class="odometer" id="odometer"><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span></div>
+        <font face="Courier New" size="1" color="#E5C158">ПОСЕТИТЕЛЕЙ С 2003 Г.</font><br />
+        <font face="Courier New" size="1" color="#F6F2E4">ВЫ № <b id="visitorNumber">133337</b></font>
+      </td>
+    </tr>
+    <tr>
+      <td class="masthead__sub">
+        <font face="Times New Roman" size="3" color="#F6F2E4"><b>чат · стена · щитпостинг · паблики · гостевая · музыка</b></font>
+      </td>
+    </tr>
+  </table>
+
+
+  <table class="layout" cellpadding="0" cellspacing="0">
+    <tr>
+      <!-- ---------- левая колонка ---------- -->
+      <td class="col-left">
+        <table class="box" cellpadding="4" cellspacing="0">
+          <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>МОЙ ПРОФИЛЬ</b></font></td></tr>
+          <tr><td class="box__body">
+            <table cellpadding="4" cellspacing="0" width="100%">
+              <tr>
+                <td width="42" valign="top"><div id="meAvatar" class="avatar"></div></td>
+                <td valign="top">
+                  <font face="Tahoma" size="2"><b id="meName">...</b></font><br />
+                  <font face="Courier New" size="1" color="#555555" id="meHandle">@...</font><br />
+                  <span class="status-dot" id="meDot"></span>
+                  <font face="Tahoma" size="1" id="meStatusLabel">В сети</font>
+                </td>
+              </tr>
+            </table>
+            <div class="status-editor" id="statusEditor" hidden>
+              <select id="statusSelect" aria-label="Статус">
+                <option value="online">В сети</option>
+                <option value="away">Отошёл</option>
+                <option value="dnd">Не беспокоить</option>
+                <option value="invisible">Невидимка</option>
+              </select>
+              <input id="statusText" maxlength="80" placeholder="Что происходит?" />
+              <button class="retro-btn retro-btn--small" id="saveStatusBtn" type="button"><font face="Tahoma" size="1"><b>OK</b></font></button>
+            </div>
+            <div class="mini-links">
+              <a href="#" id="avatarBtn"><font face="Tahoma" size="1" color="#7A0C12"><b>сменить аватар</b></font></a> ·
+              <input type="file" id="avatarFile" accept="image/*" hidden />
+              <a href="#" id="editStatusBtn"><font face="Tahoma" size="1" color="#7A0C12"><b>сменить статус</b></font></a> ·
+              <a href="#" id="soundBtn"><font face="Tahoma" size="1" color="#7A0C12"><b>звук: вкл</b></font></a> ·
+              <a href="#" id="notifyBtn"><font face="Tahoma" size="1" color="#7A0C12"><b>уведомления</b></font></a>
+            </div>
+          </td></tr>
+        </table>
+
+        <table class="box" cellpadding="4" cellspacing="0">
+          <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>МЕНЮ</b></font></td></tr>
+          <tr><td class="box__body">
+            <div class="sidemenu">
+              <a href="#/home">◆ Главная</a>
+              <a href="#/chat">◆ Общий чат</a>
+              <a href="#/profile">◆ Моя страница</a>
+              <a href="#/wall">◆ Стена</a>
+              <a href="#/feed">◆ Щитпостинг</a>
+              <a href="#/publics">◆ Паблики / мини-сайты</a>
+              <a href="#/guestbook">◆ Гостевая книга</a>
+              <a href="#/cassette">◆ <b>МУЗЫКА</b> <img src="/gif/new.gif" alt="new" width="44" height="15" /></a>
+              <a href="#/people">◆ Личные чаты и комнаты</a>
+              <a href="#" id="logoutLink">◆ <b>ВЫХОД</b></a>
+            </div>
+          </td></tr>
+        </table>
+
+        <table class="box" cellpadding="4" cellspacing="0">
+          <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ЧАТЫ</b></font></td></tr>
+          <tr><td class="box__body"><div id="chatList" class="chat-list"></div>
+            <div class="mini-links">
+              <button class="retro-btn retro-btn--small" id="createRoomBtn" type="button"><font face="Tahoma" size="1"><b>+ комната</b></font></button>
+              <button class="retro-btn retro-btn--small" id="joinRoomBtn" type="button"><font face="Tahoma" size="1"><b># по коду</b></font></button>
+            </div>
+          </td></tr>
+        </table>
+
+        <table class="box" cellpadding="4" cellspacing="0">
+          <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ЖИВОЙ ЖУРНАЛ</b></font></td></tr>
+          <tr><td class="box__body"><div id="livingLog" class="living-log"></div></td></tr>
+        </table>
+      </td>
+
+      <!-- ---------- центр ---------- -->
+      <td class="col-main">
+        <!-- ГЛАВНАЯ -->
+        <section class="view" id="view-home">
+          <table class="poster" cellpadding="8" cellspacing="0">
+            <tr><td align="center">
+              <font face="Impact, Arial Black" size="6" color="#E5C158">WELCOME BACK В 2003</font><br />
+              <font face="Times New Roman" size="3" color="#F6F2E4">здесь всё ещё мигает, шумит и сохраняется в базу данных</font><br /><br />
+              <img src="/gif/construction.gif" width="160" height="24" alt="under construction" />
+              <img src="/gif/lamp.gif" width="28" height="34" alt="lamp" />
+              <img src="/gif/new.gif" width="88" height="31" alt="new" />
+            </td></tr>
+          </table>
+
+          <table class="news-grid" cellpadding="0" cellspacing="6">
+            <tr>
+              <td width="50%" valign="top">
+                <table class="box" cellpadding="4" cellspacing="0">
+                  <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ПОСЛЕДНИЕ ЩИТПОСТЫ</b></font></td></tr>
+                  <tr><td class="box__body" id="homeFeed"></td></tr>
+                </table>
+              </td>
+              <td width="50%" valign="top">
+                <table class="box" cellpadding="4" cellspacing="0">
+                  <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>КТО В СЕТИ</b></font> <img src="/gif/online.gif" width="88" height="31" alt="online" /></td></tr>
+                  <tr><td class="box__body" id="homeOnline"></td></tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+
+          <table class="linkring" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>КОЛЬЦО САЙТОВ</b></font></td></tr>
+            <tr><td class="box__body">
+              <a href="#/publics">анонимные мемы</a> · <a href="#/publics">полный склад</a> ·
+              <a href="#/publics">чёрный рынок</a> · <a href="#/publics">кино 2003</a> ·
+              <a href="#/guestbook">гостевая</a> · <a href="#/cassette">музыка</a>
+            </td></tr>
+          </table>
+        </section>
+
+        <!-- ОБЩИЙ ЧАТ -->
+        <section class="view" id="view-chat" hidden>
+          <table class="section-head" cellpadding="4" cellspacing="0">
+            <tr><td><font face="Impact" size="5" color="#7A0C12">ОБЩИЙ ЧАТ</font></td></tr>
+          </table>
+          <table class="chat-grid" cellpadding="0" cellspacing="0">
+            <tr>
+              <td class="chat-main" valign="top">
+                <div class="chat-messages" id="messages" aria-live="polite"></div>
+                <div class="typing-line" id="typingLine"></div>
+                <form class="composer" id="composer">
+                  <table cellpadding="2" cellspacing="0" width="100%">
+                    <tr>
+                      <td width="1"><button type="button" class="retro-btn retro-btn--small" id="attachBtn" title="Прикрепить файл"><font face="Tahoma" size="1"><b>ФАЙЛ</b></font></button><input type="file" id="fileInput" hidden /></td>
+                      <td width="1"><button type="button" class="retro-btn retro-btn--small" id="stickerBtn" title="Стикеры"><font face="Tahoma" size="1"><b>СТИКЕР</b></font></button></td>
+                      <td><textarea id="messageInput" rows="2" maxlength="4000" placeholder="Написать сообщение..."></textarea></td>
+                      <td width="1"><button type="submit" class="retro-btn retro-btn--red" id="sendBtn" disabled><font face="Tahoma" size="2" color="#FAF5E1"><b>ОТПРАВИТЬ</b></font></button></td>
+                    </tr>
+                  </table>
+                </form>
+                <div class="smileypanel" id="smileyPanel"></div>
+                <div class="sticker-panel" id="stickerPanel" hidden></div>
+              </td>
+              <td class="chat-side" valign="top">
+                <table class="box" cellpadding="4" cellspacing="0">
+                  <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ОНЛАЙН-СПИСОК</b></font></td></tr>
+                  <tr><td class="box__body" id="chatOnline"></td></tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </section>
+
+        <!-- СТЕНА -->
+        <section class="view" id="view-wall" hidden>
+          <table class="section-head" cellpadding="4" cellspacing="0">
+            <tr><td><font face="Impact" size="5" color="#7A0C12">СТЕНА</font></td></tr>
+          </table>
+          <table class="box composer-box" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>НАПИСАТЬ НА СТЕНУ</b></font></td></tr>
+            <tr><td class="box__body">
+              <form id="wallForm">
+                <textarea id="wallInput" rows="3" maxlength="2000" placeholder="Что на уме?"></textarea>
+                <table cellpadding="3" width="100%"><tr>
+                  <td><input type="file" id="wallFile" accept="image/*" /></td>
+                  <td align="right"><button class="retro-btn retro-btn--red" type="submit"><font face="Tahoma" size="2" color="#FAF5E1"><b>ОПУБЛИКОВАТЬ</b></font></button></td>
+                </tr></table>
+              </form>
+            </td></tr>
+          </table>
+          <div id="wallPosts"></div>
+        </section>
+
+        <!-- ПРОФИЛЬ / СТРАНИЦА КАК В ВК -->
+        <section class="view profile-view" id="view-profile" hidden>
+          <div class="profile-bubbles" id="profileBubbles" aria-hidden="true"></div>
+          <table class="section-head" cellpadding="4" cellspacing="0">
+            <tr><td><font face="Impact" size="5" color="#7A0C12" id="profileHead">МОЯ СТРАНИЦА</font></td></tr>
+          </table>
+
+          <table class="profile-hero" cellpadding="0" cellspacing="0">
+            <tr>
+              <td class="profile-hero__ava" valign="top"><div id="profileAvatar"></div></td>
+              <td class="profile-hero__info" valign="top">
+                <div class="profile-hero__name" id="profileName">...</div>
+                <div class="profile-hero__handle" id="profileHandle">@...</div>
+                <div class="profile-hero__status"><span class="status-dot" id="profileDot"></span> <font face="Tahoma" size="2" id="profileStatus">В сети</font></div>
+                <div class="profile-hero__meta" id="profileMeta"></div>
+                <table class="profile-stats" cellpadding="0" cellspacing="0"><tr id="profileStats"></tr></table>
+              </td>
+            </tr>
+          </table>
+
+          <table class="box" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ПОГОДА · НОВОСТИ</b></font> <img src="/gif/new.gif" width="44" height="15" alt="new" /></td></tr>
+            <tr><td class="box__body">
+              <div class="geo-line">
+                <button class="retro-btn retro-btn--small" type="button" id="geoBtn"><font face="Tahoma" size="1"><b>ПО ГЕОЛОКАЦИИ</b></font></button>
+                <span id="geoWeather"><font face="Tahoma" size="2" color="#777777">нажми кнопку — спросим адрес у браузера и покажем реальную погоду</font></span>
+              </div>
+              <div id="geoNews"><font face="Tahoma" size="2" color="#777777">сводка новостей подгружается…</font></div>
+            </td></tr>
+          </table>
+
+          <table class="box" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ШРИФТ</b></font></td></tr>
+            <tr><td class="box__body">
+              <font face="Tahoma" size="2"><b>Шрифт интерфейса:</b></font>
+              <select id="fontSelect" aria-label="Шрифт интерфейса">
+                <option value="classic">Классика 2003 · Tahoma</option>
+                <option value="tgmono">TG Mono · Roboto Mono</option>
+                <option value="jetmono">JetBrains Mono</option>
+                <option value="courier">Курьер · Courier New</option>
+                <option value="pixel">Пиксель · Press Start 2P</option>
+              </select>
+              <div class="mono">пример моноширины: 0123456789 привет :: ping 42ms</div>
+            </td></tr>
+          </table>
+
+          <table class="box composer-box" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>НАПИСАТЬ НА СТЕНУ</b></font></td></tr>
+            <tr><td class="box__body">
+              <form id="profileWallForm">
+                <textarea id="profileWallInput" rows="3" maxlength="2000" placeholder="Что на уме?"></textarea>
+                <table cellpadding="3" width="100%"><tr>
+                  <td><input type="file" id="profileWallFile" accept="image/*" /></td>
+                  <td align="right"><button class="retro-btn retro-btn--red" type="submit"><font face="Tahoma" size="2" color="#FAF5E1"><b>ОПУБЛИКОВАТЬ</b></font></button></td>
+                </tr></table>
+              </form>
+            </td></tr>
+          </table>
+
+          <div id="profilePosts"></div>
+        </section>
+
+        <!-- ЩИТПОСТИНГ -->
+        <section class="view" id="view-feed" hidden>
+          <table class="section-head" cellpadding="4" cellspacing="0">
+            <tr><td><font face="Impact" size="5" color="#7A0C12">ЩИТПОСТИНГ</font></td></tr>
+          </table>
+          <table class="box composer-box" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>НОВЫЙ ПОСТ</b></font></td></tr>
+            <tr><td class="box__body">
+              <form id="feedForm">
+                <input id="feedTitle" maxlength="120" placeholder="Заголовок (необязательно)" />
+                <textarea id="feedInput" rows="3" maxlength="5000" placeholder="Текст поста..."></textarea>
+                <table cellpadding="3" width="100%"><tr>
+                  <td><input type="file" id="feedFile" accept="image/*" /></td>
+                  <td align="right"><button class="retro-btn retro-btn--red" type="submit"><font face="Tahoma" size="2" color="#FAF5E1"><b>В ЛЕНТУ</b></font></button></td>
+                </tr></table>
+              </form>
+            </td></tr>
+          </table>
+          <div id="feedPosts"></div>
+        </section>
+
+        <!-- ПАБЛИКИ -->
+        <section class="view" id="view-publics" hidden>
+          <table class="section-head" cellpadding="4" cellspacing="0">
+            <tr><td><font face="Impact" size="5" color="#7A0C12">ПАБЛИКИ</font></td></tr>
+          </table>
+          <table class="box composer-box" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>СОЗДАТЬ СВОЙ МИНИ-САЙТ</b></font></td></tr>
+            <tr><td class="box__body">
+              <form id="publicForm">
+                <table cellpadding="3" width="100%">
+                  <tr><td width="80"><font face="Tahoma" size="2"><b>Название:</b></font></td><td><input id="publicTitle" maxlength="60" placeholder="Мой паблик" required /></td></tr>
+                  <tr><td valign="top"><font face="Tahoma" size="2"><b>Описание:</b></font></td><td><textarea id="publicDesc" rows="2" maxlength="200" placeholder="О чём этот сайт"></textarea></td></tr>
+                  <tr><td colspan="2" align="right"><button class="retro-btn retro-btn--red" type="submit"><font face="Tahoma" size="2" color="#FAF5E1"><b>СОЗДАТЬ САЙТ</b></font></button></td></tr>
+                </table>
+              </form>
+            </td></tr>
+          </table>
+          <div id="publicList"></div>
+        </section>
+
+        <!-- ПАБЛИК КАК САЙТ -->
+        <section class="view" id="view-public" hidden>
+          <table class="site-hero" id="publicHero" cellpadding="10" cellspacing="0"></table>
+          <table class="box" cellpadding="4" cellspacing="0" id="publicMembersBox">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>УЧАСТНИКИ</b></font> <img src="/gif/online.gif" width="88" height="31" alt="online" /></td></tr>
+            <tr><td class="box__body"><div id="publicMembers"></div></td></tr>
+          </table>
+          <table class="box composer-box" cellpadding="6" cellspacing="0" id="publicComposerBox">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>НОВАЯ ЗАПИСЬ В ПАБЛИК</b></font></td></tr>
+            <tr><td class="box__body">
+              <form id="publicPostForm">
+                <input id="publicPostTitle" maxlength="120" placeholder="Заголовок записи" />
+                <textarea id="publicPostInput" rows="3" maxlength="5000" placeholder="Текст записи..."></textarea>
+                <table cellpadding="3" width="100%"><tr>
+                  <td><input type="file" id="publicPostFile" accept="image/*" /></td>
+                  <td align="right"><button class="retro-btn retro-btn--red" type="submit"><font face="Tahoma" size="2" color="#FAF5E1"><b>ОПУБЛИКОВАТЬ</b></font></button></td>
+                </tr></table>
+              </form>
+            </td></tr>
+          </table>
+          <div id="publicPosts"></div>
+        </section>
+
+        <!-- ГОСТЕВАЯ -->
+        <section class="view" id="view-guestbook" hidden>
+          <table class="section-head" cellpadding="4" cellspacing="0">
+            <tr><td><font face="Impact" size="5" color="#7A0C12">ГОСТЕВАЯ КНИГА</font></td></tr>
+          </table>
+          <table class="box composer-box" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ОСТАВИТЬ ЗАПИСЬ</b></font></td></tr>
+            <tr><td class="box__body">
+              <form id="guestForm">
+                <table cellpadding="3" width="100%">
+                  <tr><td width="80"><font face="Tahoma" size="2"><b>Имя:</b></font></td><td><input id="guestName" maxlength="40" placeholder="Гость" /></td></tr>
+                  <tr><td><font face="Tahoma" size="2"><b>Сайт:</b></font></td><td><input id="guestHomepage" maxlength="200" placeholder="http://example.com" /></td></tr>
+                  <tr><td valign="top"><font face="Tahoma" size="2"><b>Текст:</b></font></td><td><textarea id="guestInput" rows="3" maxlength="1000" placeholder="Был тут, всё круто!"></textarea></td></tr>
+                  <tr><td colspan="2">
+                    <label><input type="checkbox" id="guestAnon" /> <font face="Tahoma" size="2">анонимно</font></label>
+                    &nbsp; <button class="retro-btn retro-btn--red" type="submit"><font face="Tahoma" size="2" color="#FAF5E1"><b>ПОДПИСАТЬСЯ</b></font></button>
+                  </td></tr>
+                </table>
+              </form>
+            </td></tr>
+          </table>
+          <div id="guestEntries"></div>
+        </section>
+
+                <!-- МУЗЫКА (Winamp 2.x classic) -->
+        <section class="view" id="view-cassette" hidden>
+          <table class="section-head" cellpadding="4" cellspacing="0">
+            <tr><td><font face="Impact" size="5" color="#7A0C12">МУЗЫКА</font></td></tr>
+          </table>
+
+          <!-- ================= MAIN WINDOW ================= -->
+          <div class="wa wa--main" id="musicPanel">
+            <div class="wa__title">
+              <span class="wa__ridges"></span>
+              <span class="wa__title-text">WINAMP</span>
+              <span class="wa__ridges"></span>
+              <span class="wa__title-btns"><span class="wa__tbtn">_</span><span class="wa__tbtn">&#9633;</span><span class="wa__tbtn">x</span></span>
+            </div>
+
+            <div class="wa__body">
+              <div class="wa__display">
+                <div class="wa__display-top">
+                  <div class="wa__time" id="musicTimeCur">00:00</div>
+                  <div class="wa__play-mark" id="musicPlayMark">&#9654;</div>
+                  <div class="wa__disp-right">
+                    <div class="wa__kbps"><span id="musicKbps">0</span> kbps <span id="musicKhz">44</span> kHz</div>
+                    <div class="wa__chan" id="musicMode">MONO</div>
+                  </div>
+                </div>
+                <canvas class="wa__spectrum" id="musicViz" width="150" height="34"></canvas>
+                <div class="wa__marquee"><div class="wa__marquee-inner" id="musicTitle">*** BOLTALKA AMP ***</div></div>
+                <div class="wa__seek-wrap">
+                  <input type="range" id="musicSeek" min="0" max="1000" value="0" class="wa__seek" />
+                </div>
+                <div class="wa__time-row">
+                  <span id="musicTimeDur">00:00</span>
+                </div>
+              </div>
+
+              <div class="wa__knobs">
+                <div class="wa__knob-group">
+                  <span class="wa__knob-label">VOL</span>
+                  <input type="range" id="musicVol" min="0" max="100" value="80" class="wa__slider wa__slider--h" />
+                </div>
+                <div class="wa__knob-group">
+                  <span class="wa__knob-label">BAL</span>
+                  <input type="range" id="musicBal" min="-100" max="100" value="0" class="wa__slider wa__slider--h" />
+                </div>
+              </div>
+
+              <div class="wa__transport">
+                <button class="wa__btn" id="musicPrev" type="button" title="Предыдущий">&#9198;</button>
+                <button class="wa__btn" id="musicPlay" type="button" title="Играть">&#9654;</button>
+                <button class="wa__btn" id="musicPause" type="button" title="Пауза">&#10074;&#10074;</button>
+                <button class="wa__btn" id="musicStop" type="button" title="Стоп">&#9632;</button>
+                <button class="wa__btn" id="musicNext" type="button" title="Следующий">&#9197;</button>
+                <button class="wa__btn" id="musicEject" type="button" title="Открыть плейлист">&#9167;</button>
+              </div>
+
+              <div class="wa__toggles">
+                <button class="wa__tog" id="musicShuffle" type="button">SHUFFLE</button>
+                <button class="wa__tog" id="musicRepeat" type="button">REPEAT</button>
+                <button class="wa__tog wa__tog--on" id="musicEqToggle" type="button">EQ</button>
+                <button class="wa__tog wa__tog--on" id="musicPlToggle" type="button">PL</button>
+                <button class="wa__tog" id="musicLikeBtn" type="button" title="Лайк">&#9825;</button>
+              </div>
+              <div class="wa__status" id="musicStatus">Готов.</div>
+            </div>
+          </div>
+
+          <!-- ================= EQUALIZER ================= -->
+          <div class="wa wa--eq" id="musicEqWindow">
+            <div class="wa__title">
+              <span class="wa__ridges"></span>
+              <span class="wa__title-text">WINAMP EQUALIZER</span>
+              <span class="wa__ridges"></span>
+              <span class="wa__title-btns"><span class="wa__tbtn">_</span><span class="wa__tbtn">x</span></span>
+            </div>
+            <div class="wa__body">
+              <div class="wa__eq-top">
+                <button class="wa__tog wa__tog--on" id="musicEqOn" type="button">ON</button>
+                <button class="wa__tog wa__tog--on" id="musicEqAuto" type="button">AUTO</button>
+                <span class="wa__eq-labels"><span>+12 db</span><span>0 db</span><span>-12 db</span></span>
+                <button class="wa__tog" id="musicEqPresets" type="button">PRESETS</button>
+              </div>
+              <div class="wa__eq-bands" id="musicEqBands"></div>
+              <div class="wa__eq-freqs">
+                <span>PREAMP</span><span>70</span><span>180</span><span>320</span><span>600</span><span>1K</span><span>3K</span><span>6K</span><span>12K</span><span>14K</span><span>16K</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= PLAYLIST ================= -->
+          <div class="wa wa--pl" id="musicPlWindow">
+            <div class="wa__title">
+              <span class="wa__ridges"></span>
+              <span class="wa__title-text">WINAMP PLAYLIST</span>
+              <span class="wa__ridges"></span>
+              <span class="wa__title-btns"><span class="wa__tbtn">_</span><span class="wa__tbtn">x</span></span>
+            </div>
+            <div class="wa__body">
+              <div class="wa__pl-search">
+                <input id="musicSearch" class="wa__pl-input" placeholder="поиск в интернете: трек / артист" />
+                <button class="wa__btn wa__btn--text" id="musicSearchBtn" type="button">SEARCH</button>
+                <button class="wa__btn wa__btn--text" id="musicLikesBtn" type="button">LIKES</button>
+              </div>
+              <div id="musicList" class="wa__pl-list"><div class="wa__pl-empty">плейлист пуст. ищи треки выше.</div></div>
+              <div class="wa__pl-foot">
+                <div class="wa__pl-buttons">
+                  <button class="wa__btn wa__btn--text" id="musicAddBtn" type="button">ADD</button>
+                  <button class="wa__btn wa__btn--text" id="musicRemBtn" type="button">REM</button>
+                  <button class="wa__btn wa__btn--text" id="musicSelBtn" type="button">SEL</button>
+                  <button class="wa__btn wa__btn--text" id="musicMiscBtn" type="button">MISC</button>
+                </div>
+                <div class="wa__pl-times">
+                  <span id="musicTotalTime">0:00</span> / <span id="musicCount">0 треков</span>
+                </div>
+                <div class="wa__pl-opts">
+                  <button class="wa__btn wa__btn--text" id="musicListOpts" type="button">LIST OPTS</button>
+                </div>
+              </div>
+              <div class="wa__pl-mini">
+                <button class="wa__btn wa__btn--mini" id="musicMiniPrev" type="button">&#9198;</button>
+                <button class="wa__btn wa__btn--mini" id="musicMiniPlay" type="button">&#9654;</button>
+                <button class="wa__btn wa__btn--mini" id="musicMiniPause" type="button">&#10074;&#10074;</button>
+                <button class="wa__btn wa__btn--mini" id="musicMiniStop" type="button">&#9632;</button>
+                <button class="wa__btn wa__btn--mini" id="musicMiniNext" type="button">&#9197;</button>
+                <div class="wa__pl-mini-time" id="musicMiniTime">0:00</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ЛИЧНЫЕ ЧАТЫ -->
+        <section class="view" id="view-people" hidden>
+          <table class="section-head" cellpadding="4" cellspacing="0">
+            <tr><td><font face="Impact" size="5" color="#7A0C12">ЛЮДИ И КОМНАТЫ</font></td></tr>
+          </table>
+          <table class="box composer-box" cellpadding="6" cellspacing="0">
+            <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>НАЙТИ ЧЕЛОВЕКА</b></font></td></tr>
+            <tr><td class="box__body">
+              <input id="peopleSearch" placeholder="Имя или логин" autocomplete="off" />
+              <div id="peopleList"></div>
+            </td></tr>
+          </table>
+          <div id="dmView" hidden>
+            <table class="section-head" cellpadding="4" cellspacing="0">
+              <tr><td><font face="Tahoma" size="3" color="#7A0C12"><b id="dmTitle">Диалог</b></font></td>
+                  <td align="right"><button class="retro-btn retro-btn--small" id="dmBack" type="button"><font face="Tahoma" size="1"><b>← к списку</b></font></button></td></tr>
+            </table>
+            <div class="chat-messages" id="dmMessages"></div>
+            <form class="composer" id="dmComposer">
+              <table cellpadding="2" cellspacing="0" width="100%"><tr>
+                <td width="1"><button type="button" class="retro-btn retro-btn--small" id="dmStickerBtn" title="Стикеры"><font face="Tahoma" size="1"><b>СТИКЕР</b></font></button></td>
+                <td><textarea id="dmInput" rows="2" maxlength="4000" placeholder="Личное сообщение..."></textarea></td>
+                <td width="1"><button class="retro-btn retro-btn--red" type="submit"><font face="Tahoma" size="2" color="#FAF5E1"><b>ОТПРАВИТЬ</b></font></button></td>
+              </tr></table>
+            </form>
+            <div class="sticker-panel" id="dmStickerPanel" hidden></div>
+          </div>
+        </section>
+      </td>
+
+      <!-- ---------- правая колонка ---------- -->
+      <td class="col-right" valign="top">
+        <div class="vertical-label">ВСЁ ДЛЯ НАРОДА · 2003</div>
+        <table class="box" cellpadding="4" cellspacing="0">
+          <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ОНЛАЙН</b></font></td></tr>
+          <tr><td class="box__body"><div id="sideOnline"></div></td></tr>
+        </table>
+
+        <table class="box" cellpadding="4" cellspacing="0">
+          <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>СМАЙЛЫ</b></font></td></tr>
+          <tr><td class="box__body"><div class="smiley-wall" id="smileyWall"></div></td></tr>
+        </table>
+
+        <table class="banner" cellpadding="0" cellspacing="0">
+          <tr><td><div class="banner__text blink-soft" id="randomBanner">ВЫ ВЫИГРАЛИ МИЛЛИОН!</div></td></tr>
+        </table>
+
+        <table class="banner banner--yellow" cellpadding="0" cellspacing="0">
+          <tr><td align="center"><font face="Tahoma" size="1" color="#111111"><b>LINES? WE DON'T NEED NO STINKIN' LINKS</b></font><br />
+            <font face="Courier New" size="1" color="#7A0C12">best viewed with Netscape Navigator 4.0</font></td></tr>
+        </table>
+
+        <table class="box" cellpadding="4" cellspacing="0">
+          <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>ПОГОДА В СЕТИ</b></font></td></tr>
+          <tr><td class="box__body"><font face="Tahoma" size="2" id="weatherBox">погода — в профиле, по геолокации</font></td></tr>
+        </table>
+
+        <img class="side-gif" src="/gif/glitter.gif" width="140" height="20" alt="glitter" />
+        <img class="side-gif" src="/gif/mail.gif" width="120" height="31" alt="mail" />
+      </td>
+    </tr>
+  </table>
+
+  <table class="footer" cellpadding="6" cellspacing="0">
+    <tr><td>
+      <font face="Courier New" size="1" color="#F6F2E4">© 2003–2026 ГОВОРИЛКА · сделано на коленке · без кукисов нет входа</font><br />
+      <font face="Courier New" size="1" color="#E5C158">посещений сегодня: <b id="todayVisits">0</b> · сервер жив, пока мигает лампочка <img src="/gif/lamp.gif" width="20" height="24" alt="lamp" /></font>
+    </td></tr>
+  </table>
+</div>
+
+<!-- ==================== всплывашки ==================== -->
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <table class="modal-window" id="modalBox" cellpadding="0" cellspacing="0" role="dialog" aria-modal="true"></table>
+</div>
+<div class="prank-layer" id="prankLayer" aria-live="polite"></div>
+
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
