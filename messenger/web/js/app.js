@@ -1070,6 +1070,70 @@ async function loadProfile(username = null) {
 /* ------------------------------------------- шрифт, пузыри, гео-виджеты */
 const FONT_IDS = ['classic', 'tgmono', 'jetmono', 'courier', 'pixel'];
 
+/* Новогоднее оформление: гирлянда сверху и снег на фоне. */
+function initGarland() {
+  const box = q('nyGarland');
+  if (!box) return;
+  const colors = ['#ff4444', '#ffd23f', '#4ade80', '#60a5fa', '#ff8ad8'];
+  let built = 0;
+  const build = () => {
+    const count = Math.max(10, Math.min(48, Math.floor(window.innerWidth / 34)));
+    if (box.childElementCount && Math.abs(count - built) <= 3) { built = count; return; }
+    built = count;
+    box.replaceChildren();
+    for (let i = 0; i < count; i += 1) {
+      const bulb = h('span', { class: 'ny-bulb' });
+      bulb.style.setProperty('--c', colors[i % colors.length]);
+      bulb.style.marginTop = `${5 + Math.random() * 4}px`;
+      bulb.style.animationDelay = `${-Math.random() * 2}s`;
+      bulb.style.animationDuration = `${1.2 + Math.random() * 1.2}s`;
+      box.append(bulb);
+    }
+  };
+  build();
+  window.addEventListener('resize', build);
+}
+
+function initSnow() {
+  const canvas = q('nySnow');
+  if (!canvas || !canvas.getContext) return;
+  const ctx = canvas.getContext('2d');
+  let flakes = [];
+  const resize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const count = Math.min(150, Math.floor(window.innerWidth / 9));
+    flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: 1 + Math.random() * 2.4,
+      speed: 0.4 + Math.random() * 1.1,
+      sway: Math.random() * Math.PI * 2,
+      swaySpeed: 0.008 + Math.random() * 0.02,
+    }));
+  };
+  resize();
+  window.addEventListener('resize', resize);
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const tick = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    for (const f of flakes) {
+      f.sway += f.swaySpeed;
+      f.y += f.speed;
+      f.x += Math.sin(f.sway) * 0.6;
+      if (f.y > canvas.height + 4) { f.y = -4; f.x = Math.random() * canvas.width; }
+      if (f.x > canvas.width + 4) f.x = -4;
+      if (f.x < -4) f.x = canvas.width + 4;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 function applyFont(name) {
   const chosen = FONT_IDS.includes(name) ? name : 'classic';
   document.body.dataset.font = chosen;
@@ -2214,6 +2278,8 @@ function init() {
   q('geoBtn')?.addEventListener('click', requestGeo);
   q('feedTabAll')?.addEventListener('click', () => setFeedMode('all'));
   q('feedTabFriends')?.addEventListener('click', () => setFeedMode('friends'));
+  initGarland();
+  initSnow();
 
   q('avatarBtn').addEventListener('click', (event) => { event.preventDefault(); q('avatarFile').click(); });
   q('avatarFile').addEventListener('change', async () => {

@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
+<canvas id="nySnow" aria-hidden="true"></canvas>
+<div class="ny-garland" id="nyGarland" aria-hidden="true"></div>
 
 <!-- ==================== фон: газетный коллаж ==================== -->
 <div class="bg-collage" aria-hidden="true">
@@ -124,7 +126,7 @@
       <td class="masthead__ticker">
         <marquee scrollamount="7" id="topMarquee">
           <font face="Tahoma" size="2" color="#E5C158">
-            *** ВЫ ВЫИГРАЛИ МИЛЛИОН *** НОВЫЕ СМАЙЛЫ *** ПРИВЕТ ИЗ 2003 *** ОБЩИЙ ЧАТ ОТКРЫТ *** МУЗЫКА РАБОТАЕТ *** САЙТ ЖИВЁТ СВОЕЙ ЖИЗНЬЮ ***
+            *** ВЫ ВЫИГРАЛИ МИЛЛИОН *** НОВЫЕ СМАЙЛЫ *** ПРИВЕТ ИЗ 2003 *** ОБЩИЙ ЧАТ ОТКРЫТ *** МУЗЫКА РАБОТАЕТ *** САЙТ ЖИВЁТ СВОЕЙ ЖИЗНЬЮ *** С НОВЫМ ГОДОМ *** СНЕЖИНКИ НА ЭКРАНЕ ***
           </font>
         </marquee>
       </td>
@@ -656,6 +658,47 @@
         <table class="banner banner--yellow" cellpadding="0" cellspacing="0">
           <tr><td align="center"><font face="Tahoma" size="1" color="#111111"><b>LINES? WE DON'T NEED NO STINKIN' LINKS</b></font><br />
             <font face="Courier New" size="1" color="#7A0C12">best viewed with Netscape Navigator 4.0</font></td></tr>
+        </table>
+
+        <table class="box ny-box" cellpadding="4" cellspacing="0">
+          <tr><td class="box__head"><font face="Tahoma" size="2" color="#FAF5E1"><b>НОВОГОДНИЕ ГОСТИ</b></font></td></tr>
+          <tr><td class="box__body ny-figures">
+            <svg class="ny-snowman" viewBox="0 0 120 112" width="104" height="97" role="img" aria-label="Снеговик">
+              <ellipse cx="60" cy="104" rx="42" ry="7" fill="#dfe9f5" stroke="#111111" stroke-width="1.5"/>
+              <line x1="42" y1="52" x2="17" y2="38" stroke="#7a4a21" stroke-width="3" stroke-linecap="round"/>
+              <line x1="78" y1="52" x2="103" y2="40" stroke="#7a4a21" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="60" cy="76" r="27" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+              <circle cx="60" cy="46" r="20" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+              <circle cx="60" cy="20" r="14" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+              <rect x="50" y="0" width="20" height="13" fill="#222222" stroke="#111111" stroke-width="1.5"/>
+              <rect x="42" y="11" width="36" height="5" rx="2" fill="#222222" stroke="#111111" stroke-width="1.5"/>
+              <rect x="46" y="31" width="28" height="7" rx="3" fill="#b81f24" stroke="#111111" stroke-width="1.2"/>
+              <rect x="63" y="36" width="9" height="17" rx="3" fill="#b81f24" stroke="#111111" stroke-width="1.2"/>
+              <circle cx="54" cy="18" r="2.2" fill="#111111"/>
+              <circle cx="66" cy="18" r="2.2" fill="#111111"/>
+              <polygon points="60,21 75,24 60,27" fill="#f07d18" stroke="#111111" stroke-width="1"/>
+              <path d="M52 27 Q60 32 68 27" fill="none" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="60" cy="44" r="2.4" fill="#111111"/>
+              <circle cx="60" cy="56" r="2.4" fill="#111111"/>
+              <circle cx="60" cy="72" r="2.4" fill="#111111"/>
+            </svg>
+            <svg class="ny-tree" viewBox="0 0 90 112" width="82" height="102" role="img" aria-label="Ёлка">
+              <rect x="40" y="94" width="10" height="13" fill="#7a4a21" stroke="#111111" stroke-width="1.5"/>
+              <polygon points="45,16 27,44 63,44" fill="#1f7a3d" stroke="#12351f" stroke-width="2" stroke-linejoin="round"/>
+              <polygon points="45,32 20,68 70,68" fill="#1f7a3d" stroke="#12351f" stroke-width="2" stroke-linejoin="round"/>
+              <polygon points="45,52 12,96 78,96" fill="#1f7a3d" stroke="#12351f" stroke-width="2" stroke-linejoin="round"/>
+              <polygon points="45,2 47.6,8.5 54.5,9.2 49.2,13.4 50.6,20 45,16.6 39.4,20 40.8,13.4 35.5,9.2 42.4,8.5" fill="#ffd23f" stroke="#111111" stroke-width="1"/>
+              <circle cx="38" cy="36" r="3.2" fill="#ff4444" stroke="#111111" stroke-width="0.8"/>
+              <circle cx="53" cy="42" r="3.2" fill="#ffd23f" stroke="#111111" stroke-width="0.8"/>
+              <circle cx="34" cy="58" r="3.4" fill="#60a5fa" stroke="#111111" stroke-width="0.8"/>
+              <circle cx="56" cy="64" r="3.4" fill="#ff4444" stroke="#111111" stroke-width="0.8"/>
+              <circle cx="45" cy="80" r="3.6" fill="#ffd23f" stroke="#111111" stroke-width="0.8"/>
+              <circle cx="64" cy="86" r="3.2" fill="#ff8ad8" stroke="#111111" stroke-width="0.8"/>
+              <circle cx="27" cy="84" r="3.2" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+              <ellipse cx="45" cy="104" rx="34" ry="5" fill="#dfe9f5" stroke="#111111" stroke-width="1.2"/>
+            </svg>
+            <div class="ny-caption"><font face="Tahoma" size="2" color="#7A0C12"><b>С Новым годом!</b></font><br /><font face="Courier New" size="1" color="#555555">❄ ❄ ❄</font></div>
+          </td></tr>
         </table>
 
         <table class="box" cellpadding="4" cellspacing="0">

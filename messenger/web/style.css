@@ -1172,3 +1172,41 @@ input[type="file"] { max-width: 100%; }
 }
 .photos-grid img:hover { outline: 2px solid var(--red); }
 .friend-actions { margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap; }
+
+/* ---------------- Новый год: гирлянда, снег, снеговик -------------------- */
+body { padding-top: 22px; }
+#nySnow {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: -1; pointer-events: none;
+}
+.ny-garland {
+  position: fixed; top: 0; left: 0; right: 0; height: 26px; z-index: 960;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 0 4px; pointer-events: none;
+}
+.ny-garland::before {
+  content: ""; position: absolute; top: 5px; left: 0; right: 0; height: 2px;
+  background: #232323; opacity: .8;
+}
+.ny-bulb {
+  position: relative; z-index: 1; width: 10px; height: 15px; margin-top: 6px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: var(--c, #ffd23f);
+  box-shadow: 0 0 10px 2px var(--c, #ffd23f);
+  animation: ny-blink 1.6s ease-in-out infinite alternate;
+}
+@keyframes ny-blink {
+  from { opacity: .45; filter: brightness(.7); }
+  to { opacity: 1; filter: brightness(1.25); }
+}
+.ny-figures { text-align: center; }
+.ny-figures svg { max-width: 100%; height: auto; vertical-align: bottom; }
+.ny-snowman { animation: ny-bob 3s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes ny-bob {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(-3px) rotate(1deg); }
+}
+.ny-caption { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .ny-bulb, .ny-snowman { animation: none; }
+}
