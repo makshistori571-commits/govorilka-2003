@@ -11,6 +11,7 @@
 </head>
 <body>
 <canvas id="nySnow" aria-hidden="true"></canvas>
+<canvas id="nyFireworks" aria-hidden="true"></canvas>
 <div class="ny-garland" id="nyGarland" aria-hidden="true"></div>
 <div class="ny-drifts" id="nyDrifts" aria-hidden="true">
   <svg viewBox="0 0 1200 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
@@ -758,6 +759,11 @@
               <ellipse cx="45" cy="104" rx="34" ry="5" fill="#dfe9f5" stroke="#111111" stroke-width="1.2"/>
             </svg>
             <div class="ny-caption"><font face="Tahoma" size="2" color="#7A0C12"><b>С Новым годом!</b></font><br /><font face="Courier New" size="1" color="#555555">❄ ❄ ❄</font></div>
+            <div class="ny-countdown">
+              <font face="Tahoma" size="1" color="#555555"><b>до Нового года (2027):</b></font>
+              <div class="ny-countdown__time" id="nyCountdownTime">-- дн. --:--:--</div>
+              <button class="retro-btn retro-btn--small" type="button" id="nyFireworksBtn"><font face="Tahoma" size="1"><b>САЛЮТ!</b></font></button>
+            </div>
           </td></tr>
         </table>
 

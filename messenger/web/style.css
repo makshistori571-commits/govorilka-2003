@@ -1210,6 +1210,18 @@ body { padding-top: 42px; }
   to { transform: translateY(-3px) rotate(1deg); }
 }
 .ny-caption { margin-top: 4px; }
+#nyFireworks {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 950; pointer-events: none;
+}
+.ny-countdown {
+  margin-top: 8px; padding-top: 6px;
+  border-top: 2px dashed rgba(122,12,18,.35);
+}
+.ny-countdown__time {
+  font: bold 21px "Courier New", monospace;
+  color: var(--red); letter-spacing: 1px; margin: 2px 0 5px;
+}
 @media (prefers-reduced-motion: reduce) {
   .ny-bulb, .ny-snowman { animation: none; }
 }

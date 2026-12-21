@@ -1176,6 +1176,129 @@ function initSnow() {
   requestAnimationFrame(tick);
 }
 
+/* Новогодний отсчёт до 2027 и салют (авто в полночь + кнопка). */
+const NY_TARGET = new Date(2027, 0, 1, 0, 0, 0).getTime();
+let nyShow = null;
+let nyFired = false;
+
+function startFireworks(durationMs = 8000) {
+  const canvas = q('nyFireworks');
+  if (!canvas || !canvas.getContext) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (nyShow && nyShow.running) {
+    nyShow.until = Math.max(nyShow.until, Date.now() + durationMs);
+    return;
+  }
+  const ctx = canvas.getContext('2d');
+  const resize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  };
+  resize();
+  const colors = ['#ff4444', '#ffd23f', '#4ade80', '#60a5fa', '#ff8ad8', '#ffffff', '#ff9f43'];
+  let rockets = [];
+  let sparks = [];
+  let lastLaunch = 0;
+  const state = { running: true, until: Date.now() + durationMs };
+  nyShow = state;
+  const launch = () => {
+    rockets.push({
+      x: 40 + Math.random() * (canvas.width - 80),
+      y: canvas.height,
+      vy: -(10 + Math.random() * 4),
+      targetY: canvas.height * (0.22 + Math.random() * 0.35),
+      color: colors[Math.floor(Math.random() * colors.length)],
+    });
+  };
+  const explode = (r) => {
+    const n = 70 + Math.floor(Math.random() * 50);
+    for (let i = 0; i < n; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 1 + Math.random() * 4.2;
+      sparks.push({
+        x: r.x, y: r.y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 1, decay: 0.008 + Math.random() * 0.012,
+        color: r.color, size: 1 + Math.random() * 2,
+      });
+    }
+  };
+  const tick = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (Date.now() < state.until && Date.now() - lastLaunch > 260 + Math.random() * 420) {
+      lastLaunch = Date.now();
+      launch();
+    }
+    rockets = rockets.filter((r) => {
+      r.y += r.vy;
+      r.vy *= 0.99;
+      ctx.fillStyle = r.color;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (r.y <= r.targetY) { explode(r); return false; }
+      return r.y > -10;
+    });
+    sparks = sparks.filter((s) => {
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vy += 0.045;
+      s.vx *= 0.99;
+      s.life -= s.decay;
+      if (s.life <= 0) return false;
+      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      return true;
+    });
+    if (Date.now() < state.until || rockets.length || sparks.length) {
+      requestAnimationFrame(tick);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      state.running = false;
+      nyShow = null;
+    }
+  };
+  window.addEventListener('resize', resize);
+  launch();
+  launch();
+  requestAnimationFrame(tick);
+}
+
+function initNewYearCountdown() {
+  const out = q('nyCountdownTime');
+  if (!out) return;
+  const pad = (n) => String(n).padStart(2, '0');
+  const update = () => {
+    const diff = NY_TARGET - Date.now();
+    if (diff <= 0) {
+      out.textContent = '2027!';
+      if (!nyFired) {
+        nyFired = true;
+        startFireworks(30000);
+      }
+      return;
+    }
+    const totalSec = Math.floor(diff / 1000);
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor(totalSec % 86400 / 3600);
+    const m = Math.floor(totalSec % 3600 / 60);
+    const s = totalSec % 60;
+    out.textContent = `${d} дн. ${pad(h)}:${pad(m)}:${pad(s)}`;
+  };
+  update();
+  setInterval(update, 500);
+  // Открыли страницу уже в первые минуты 2027-го — салют сразу.
+  const nowMs = Date.now();
+  if (nowMs >= NY_TARGET && nowMs < NY_TARGET + 15 * 60 * 1000) {
+    nyFired = true;
+    startFireworks(60000);
+  }
+}
+
 function applyFont(name) {
   const chosen = FONT_IDS.includes(name) ? name : 'classic';
   document.body.dataset.font = chosen;
@@ -2503,6 +2626,8 @@ function init() {
   });
   initGarland();
   initSnow();
+  initNewYearCountdown();
+  q('nyFireworksBtn')?.addEventListener('click', () => startFireworks(8000));
   q('publicSearch')?.addEventListener('input', (event) => renderPublicCards(event.target.value));
   q('albumCreateBtn')?.addEventListener('click', async () => {
     const title = q('albumTitleInput')?.value.trim();
