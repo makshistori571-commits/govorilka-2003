@@ -13,3 +13,5 @@ services:
     envVars:
       - key: MESSENGER_HOST
         value: 0.0.0.0
+      - key: MESSENGER_PORT
+        value: "10000"
