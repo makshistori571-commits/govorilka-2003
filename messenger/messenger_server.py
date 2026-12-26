@@ -11,8 +11,11 @@ Run:
 
 Environment:
     MESSENGER_HOST   bind address (default 0.0.0.0)
-    MESSENGER_PORT   port (default 8770)
+    MESSENGER_PORT   port (default 8770; falls back to PORT)
     MESSENGER_DATA   data directory (default ./data)
+    GOVORILKA_KEEPALIVE_URL  outbound ping URL (Railway Free stays awake on
+                     outbound traffic; on Railway defaults to the public
+                     Worker ping, set "off" to disable)
 """
 from __future__ import annotations
 
@@ -833,6 +836,33 @@ def _watchbot_loop() -> None:
         except Exception:
             pass
         time.sleep(45)
+
+
+# Railway Free (serverless) sleeps after 5-10 minutes without OUTBOUND
+# traffic. A tiny periodic outbound request keeps the container awake; the
+# public Worker ping is a harmless endpoint for this. Enabled automatically
+# when Railway injects its environment variables, or explicitly via
+# GOVORILKA_KEEPALIVE_URL; set it to "off" to disable.
+KEEPALIVE_URL = os.environ.get("GOVORILKA_KEEPALIVE_URL", "").strip()
+if not KEEPALIVE_URL and os.environ.get("RAILWAY_ENVIRONMENT"):
+    KEEPALIVE_URL = "https://boltalka-tunnel.kegor9440.workers.dev/__tunnel/ping"
+if KEEPALIVE_URL.lower() in {"off", "0", "none", "false"}:
+    KEEPALIVE_URL = ""
+KEEPALIVE_INTERVAL = max(60, int(os.environ.get("GOVORILKA_KEEPALIVE_INTERVAL", "240") or 240))
+
+
+def _keepalive_loop() -> None:
+    while True:
+        time.sleep(KEEPALIVE_INTERVAL)
+        try:
+            req = urllib.request.Request(
+                KEEPALIVE_URL,
+                headers={"User-Agent": "Govorilka2003-keepalive/1.0"},
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                resp.read(64)
+        except Exception:
+            pass
 
 
 def join_lobby(user_id: int) -> int:
@@ -3590,6 +3620,9 @@ def main() -> None:
         ensure_watchbot()
         threading.Thread(target=_watchbot_loop, daemon=True, name="watchbot").start()
         print(f"Невидимый watchbot активен: {BOT_USERNAME}")
+    if KEEPALIVE_URL:
+        threading.Thread(target=_keepalive_loop, daemon=True, name="keepalive").start()
+        print("Keepalive включён:", KEEPALIVE_URL)
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"Говорилка запущена: http://{HOST}:{PORT}")
     try:
