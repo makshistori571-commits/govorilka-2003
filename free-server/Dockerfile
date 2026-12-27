@@ -15,7 +15,6 @@ WORKDIR /app
 COPY messenger /app/messenger
 
 WORKDIR /app/messenger
-VOLUME ["/app/messenger/data"]
 EXPOSE 8770
 
 CMD ["python3", "-u", "messenger_server.py"]
