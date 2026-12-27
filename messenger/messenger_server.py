@@ -55,6 +55,70 @@ UPLOADS = DATA / "uploads"
 MEDIA = DATA / "media"
 PUBLICS_DIR = DATA / "publics"
 
+# Maintenance ("Технические шоколадки") mode: while we update the site, the
+# server serves a retro window page instead of the messenger. Enabled by the
+# GOVORILKA_MAINTENANCE env var or a `maintenance` flag file in the data dir
+# (any content other than "", "off", "0", "false", "no"). Toggling the file
+# on the hosting volume switches the mode instantly, no restart needed.
+MAINTENANCE_FILE = DATA / "maintenance"
+MAINTENANCE_ENV = os.environ.get("GOVORILKA_MAINTENANCE", "").strip().lower()
+
+
+def is_maintenance() -> bool:
+    if MAINTENANCE_ENV in {"1", "on", "true", "yes"}:
+        return True
+    try:
+        content = MAINTENANCE_FILE.read_text(encoding="utf-8", errors="replace").strip().lower()
+    except OSError:
+        return False
+    return content not in {"", "off", "0", "false", "no"}
+
+
+MAINTENANCE_PAGE = """<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Говорилка 2003 · Технические шоколадки</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #3a6ea5; font: 13px Tahoma, Verdana, sans-serif; color: #000;
+    padding: 16px; box-sizing: border-box; }
+  .win { width: min(520px, 100%); background: #ece9d8; border: 2px outset #f5f2e4;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35); }
+  .title { background: linear-gradient(90deg, #000080, #1084d0); color: #fff;
+    font-weight: bold; padding: 5px 10px; }
+  .body { padding: 18px 16px 14px; text-align: center; }
+  h1 { font-size: 18px; margin: 0 0 10px; color: #7a0c12; }
+  p { margin: 0 0 10px; line-height: 1.5; }
+  .choc { display: inline-block; margin: 2px 0 12px; }
+  .choc i { display: inline-block; width: 22px; height: 22px; background: #6b3a1f;
+    border: 2px outset #a06a42; margin: 1px; }
+  .hint { font-size: 11px; color: #555; }
+</style></head><body>
+<main class="win">
+  <div class="title">Говорилка 2003 — Технические шоколадки</div>
+  <div class="body">
+    <span class="choc"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <h1>Технические шоколадки на сервере</h1>
+    <p>Мы обновляем Говорилку — совсем чуть-чуть.<br>
+    Сообщения, фото и паблики на месте: страница сама вернётся,
+    как только работы закончатся.</p>
+    <p class="hint">Обновление произойдёт автоматически…</p>
+  </div>
+</main>
+<script>
+  (function () {
+    function check() {
+      fetch('/__maintenance', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (!d.maintenance) { location.reload(); } })
+        .catch(function () {});
+    }
+    setInterval(check, 8000);
+  })();
+</script>
+</body></html>
+"""
+
 # The cassette player runs as a separate server on the same device. It is
 # exposed inside the messenger at /cassette/ so one tunnel covers both apps.
 CASSETTE_UPSTREAM = os.environ.get("CASSETTE_UPSTREAM", "127.0.0.1:8765")
@@ -829,10 +893,11 @@ def ensure_watchbot() -> None:
 def _watchbot_loop() -> None:
     while True:
         try:
-            execute(
-                "UPDATE users SET status='invisible', status_text='', last_seen=? WHERE username=?",
-                (now(), BOT_USERNAME),
-            )
+            if not is_maintenance():
+                execute(
+                    "UPDATE users SET status='invisible', status_text='', last_seen=? WHERE username=?",
+                    (now(), BOT_USERNAME),
+                )
         except Exception:
             pass
         time.sleep(45)
@@ -1461,6 +1526,14 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             has_body = False
         self._body_pending = method in ("POST", "PUT", "PATCH") and has_body
+        if path == "/__maintenance":
+            return self.send_json({"ok": True, "maintenance": is_maintenance()})
+        if is_maintenance():
+            if path.startswith("/api/") or method not in ("GET", "HEAD"):
+                return self.send_error_json(
+                    503, "maintenance", "Технические шоколадки: сервер обновляется"
+                )
+            return self.serve_maintenance(head=(method == "HEAD"))
         if path.startswith("/media/") and method in ("GET", "HEAD"):
             return self.serve_media(path[len("/media/"):], head=(method == "HEAD"))
         if path in ("/cassette", "/cassette/"):
@@ -1551,6 +1624,20 @@ class Handler(BaseHTTPRequestHandler):
             return None
         touch_user(row["id"])
         return row
+
+    # -- maintenance window --------------------------------------------------
+    def serve_maintenance(self, head: bool = False):
+        body = MAINTENANCE_PAGE.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if not head:
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
     # -- static files ------------------------------------------------------
     def serve_static(self, path: str, head: bool = False):
