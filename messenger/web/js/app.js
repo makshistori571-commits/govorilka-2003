@@ -2590,6 +2590,12 @@ function init() {
   });
 
   q('composer').addEventListener('submit', (event) => { event.preventDefault(); sendLobbyMessage(); });
+  q('messageInput').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      sendLobbyMessage();
+    }
+  });
   q('messageInput').addEventListener('input', () => {
     q('sendBtn').disabled = !q('messageInput').value.trim();
     autoGrow(q('messageInput'));
@@ -2778,6 +2784,12 @@ function init() {
   initMusic();
 
   q('dmComposer').addEventListener('submit', (event) => { event.preventDefault(); sendDmMessage(); });
+  q('dmInput').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      sendDmMessage();
+    }
+  });
   q('dmInput').addEventListener('input', () => autoGrow(q('dmInput')));
 
   q('guestForm').addEventListener('submit', async (event) => {
