@@ -922,10 +922,14 @@ function editProfileModal(data) {
   const cityInput = h('input', { maxlength: '60', value: info.city || '', placeholder: 'Город', style: { width: '100%' } });
   const aboutInput = h('textarea', { rows: '3', maxlength: '500', style: { width: '100%' } });
   aboutInput.value = info.about || '';
+  const currentPasswordInput = h('input', { type: 'password', maxlength: '200', placeholder: 'Текущий пароль', style: { width: '100%' } });
+  const newPasswordInput = h('input', { type: 'password', maxlength: '200', placeholder: 'Новый пароль (мин. 6 символов)', style: { width: '100%' } });
   openModal('РЕДАКТИРОВАТЬ СТРАНИЦУ', h('div', {},
     h('p', {}, T('День рождения:', 2, '', 'Tahoma', true), birthdayInput),
     h('p', {}, T('Город:', 2, '', 'Tahoma', true), cityInput),
     h('p', {}, T('О себе:', 2, '', 'Tahoma', true), aboutInput),
+    h('p', {}, T('Текущий пароль:', 2, '', 'Tahoma', true), currentPasswordInput),
+    h('p', {}, T('Новый пароль:', 2, '', 'Tahoma', true), newPasswordInput),
     h('div', { class: 'modal__actions' },
       h('button', { class: 'retro-btn retro-btn--small', type: 'button', onClick: closeModal }, T('ОТМЕНА', 1)),
       h('button', {
@@ -942,6 +946,20 @@ function editProfileModal(data) {
           } catch (error) { toast(error.message); }
         },
       }, T('СОХРАНИТЬ', 1, '#FAF5E1', 'Tahoma', true)),
+      h('button', {
+        class: 'retro-btn retro-btn--small', type: 'button',
+        onClick: async () => {
+          try {
+            await api('/api/me/password', {
+              method: 'POST',
+              body: { oldPassword: currentPasswordInput.value, newPassword: newPasswordInput.value },
+            });
+            closeModal();
+            loadProfile(data.user.username);
+            toast('Пароль изменён');
+          } catch (error) { toast(error.message); }
+        },
+      }, T('СМЕНИТЬ ПАРОЛЬ', 1, '#FAF5E1', 'Tahoma', true)),
     ),
   ));
 }

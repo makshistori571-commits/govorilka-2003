@@ -1824,6 +1824,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.api_logout(user)
             if method == "GET" and path == "/api/me":
                 return self.api_me(user)
+            if method == "POST" and path == "/api/me/password":
+                return self.api_change_password(user)
             if method == "GET" and path == "/api/users":
                 return self.api_users(user, qs)
             if method == "POST" and path == "/api/status":
@@ -2127,6 +2129,25 @@ class Handler(BaseHTTPRequestHandler):
         with _condition:
             _condition.notify_all()
         return self.send_json({"ok": True, "user": own_user(fresh)})
+
+    def api_change_password(self, user):
+        data = self.read_json()
+        current = str(data.get("oldPassword") or "")
+        new = str(data.get("newPassword") or "")
+        if not verify_password(
+            current, user["password_salt"], user["password_hash"], username=user["username"]
+        ):
+            raise ApiError(401, "bad_credentials", "Текущий пароль неверен")
+        if len(new) < 6:
+            raise ApiError(400, "bad_password", "Новый пароль минимум 6 символов")
+        if len(new) > 200:
+            raise ApiError(400, "bad_password", "Пароль слишком длинный")
+        salt, digest = hash_password(new, username=user["username"])
+        execute(
+            "UPDATE users SET password_salt=?, password_hash=? WHERE id=?",
+            (salt, digest, user["id"]),
+        )
+        return self.send_json({"ok": True, "message": "Пароль изменён"})
 
     # -- music -------------------------------------------------------------
     def api_music_search(self, user, qs: dict):
