@@ -280,6 +280,31 @@ async function submitAuth(event) {
   }
 }
 
+function openPasswordReset() {
+  openModal('СБОРОК ПАРОЛЯ', h('form', {},
+    h('label', { class: 'modal__field' }, T('Логин:', 2), h('input', { name: 'username', maxlength: '24', required: true })),
+    h('label', { class: 'modal__field' }, T('Как зовут:', 2), h('input', { name: 'displayName', maxlength: '40', required: true })),
+    h('label', { class: 'modal__field' }, T('Новый пароль:', 2), h('input', { name: 'newPassword', type: 'password', maxlength: '200', required: true })),
+    h('div', { class: 'modal__actions' },
+      h('button', { type: 'button', class: 'retro-btn retro-btn--small', onClick: closeModal }, T('ОТМЕНА', 1)),
+      h('button', { type: 'submit', class: 'retro-btn retro-btn--red' }, T('СБРОСИТЬ', 1, '#FAF5E1', 'Tahoma', true))),
+  ));
+  q('modalBox').querySelector('form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    const payload = {
+      username: String(form.get('username') || '').trim(),
+      displayName: String(form.get('displayName') || '').trim(),
+      newPassword: String(form.get('newPassword') || ''),
+    };
+    try {
+      const data = await api('/api/password-reset', { method: 'POST', body: payload });
+      closeModal();
+      toast(data.message || 'Пароль изменён');
+    } catch (error) { toast(error.message); }
+  });
+}
+
 function showAuth() {
   state.me = null;
   stopAll();
@@ -2578,6 +2603,10 @@ function init() {
   });
   q('authForm').addEventListener('submit', submitAuth);
   q('logoutLink').addEventListener('click', (event) => { event.preventDefault(); logout(); });
+  q('authResetLink').addEventListener('click', (event) => {
+    event.preventDefault();
+    openPasswordReset();
+  });
 
   q('editStatusBtn').addEventListener('click', (event) => {
     event.preventDefault();

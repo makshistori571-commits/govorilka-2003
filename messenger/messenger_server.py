@@ -1815,6 +1815,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.api_register()
             if method == "POST" and path == "/api/login":
                 return self.api_login()
+            if method == "POST" and path == "/api/password-reset":
+                return self.api_password_reset()
 
             user = self.current_user()
             if user is None:
@@ -2049,6 +2051,31 @@ class Handler(BaseHTTPRequestHandler):
             200,
             cookie=session_cookie(token),
         )
+
+    def api_password_reset(self):
+        data = self.read_json()
+        username = str(data.get("username") or "").strip()
+        display = str(data.get("displayName") or "").strip()
+        new = str(data.get("newPassword") or "")
+        if not re.fullmatch(r"[a-z0-9_]{3,24}", username):
+            raise ApiError(400, "bad_username", "Логин: 3–24 символа, латиница, цифры и _")
+        if not display:
+            raise ApiError(400, "bad_display", "Укажите имя")
+        if len(new) < 6:
+            raise ApiError(400, "bad_password", "Новый пароль минимум 6 символов")
+        if len(new) > 200:
+            raise ApiError(400, "bad_password", "Пароль слишком длинный")
+        row = query_one("SELECT * FROM users WHERE username=?", (username,))
+        if row is None:
+            raise ApiError(401, "user_not_found", "Нет такого логина")
+        if row["display_name"].strip().lower() != display.lower():
+            raise ApiError(401, "bad_display", "Имя не совпадает")
+        salt, digest = hash_password(new, username=username)
+        execute(
+            "UPDATE users SET password_salt=?, password_hash=? WHERE id=?",
+            (salt, digest, row["id"]),
+        )
+        return self.send_json({"ok": True, "message": "Пароль изменён"})
 
     def api_login(self):
         data = self.read_json()
